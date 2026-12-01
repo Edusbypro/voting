@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="no-referrer" />
   <title>Voting Desain Interaktif</title>
   <link rel="preconnect" href="https://script.google.com" />
   <link rel="preconnect" href="https://lh3.googleusercontent.com" />
-  <!-- Library QR Generator & QR Camera Scanner (defer agar tidak memperlambat tampilan awal <3 detik) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
   <style>
     :root {
       --bg: #070b14;
@@ -60,6 +59,7 @@
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
     .btn-success { background: var(--success); color: #052e16; }
+    .btn-success:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
     .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
     .btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
     .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
@@ -268,8 +268,8 @@
       position: relative;
       display: flex;
       flex-direction: column;
-      background: rgba(15, 23, 42, 0.58);
-      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 18px;
       overflow: hidden;
       min-width: 0;
@@ -288,18 +288,19 @@
         0 18px 44px rgba(0, 0, 0, 0.55);
     }
 
-    .stage-ambient {
+    .stage-ambient-img {
       position: absolute;
       inset: -15%;
-      background-size: cover;
-      background-position: center;
+      width: 130%;
+      height: 130%;
+      object-fit: cover;
       filter: blur(46px) saturate(1.45);
       opacity: 0.22;
       pointer-events: none;
       z-index: 0;
       transition: opacity 0.4s ease;
     }
-    .stage-card.is-winner .stage-ambient { opacity: 0.34; }
+    .stage-card.is-winner .stage-ambient-img { opacity: 0.34; }
 
     .stage-art {
       position: relative;
@@ -332,7 +333,7 @@
       z-index: 3;
       padding: 4px 11px;
       border-radius: 999px;
-      background: rgba(5, 8, 17, 0.72);
+      background: rgba(5, 8, 17, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.16);
       backdrop-filter: blur(8px);
       font-size: clamp(0.76rem, 0.95vw, 0.94rem);
@@ -391,8 +392,8 @@
 
     .stage-widget {
       width: clamp(104px, 11.5vh, 136px);
-      background: rgba(7, 11, 20, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(7, 11, 20, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 14px;
       padding: clamp(6px, 0.7vh, 9px);
       backdrop-filter: blur(12px);
@@ -493,7 +494,7 @@
     .score-bar-track {
       width: 100%;
       height: 5px;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       border-radius: 99px;
       overflow: hidden;
     }
@@ -531,7 +532,7 @@
       z-index: 40;
       display: flex;
       gap: 8px;
-      opacity: 0.2;
+      opacity: 0.22;
       transition: opacity 0.25s ease;
     }
     .stage-corner-tools:hover { opacity: 1; }
@@ -652,6 +653,7 @@
       font-weight: 700;
       margin-bottom: 16px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
@@ -812,7 +814,7 @@
     .bar-fill.winner { background: linear-gradient(90deg, #f59e0b, #fde047); }
 
     /* ========================================================= */
-    /* VIEW 3: PESERTA VOTING (RINGAN, CEPAT <3 DETIK, ANIMATIF)  */
+    /* VIEW 3: PESERTA VOTING (RINGAN, CEPAT, ADA LOGO & GRAFIK) */
     /* ========================================================= */
     #view-voter {
       min-height: 100vh;
@@ -823,7 +825,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 16px 16px 32px;
+      padding: 16px 16px 36px;
       position: relative;
       overflow-x: hidden;
     }
@@ -844,7 +846,7 @@
       flex-direction: column;
       gap: 14px;
       margin: auto 0;
-      animation: fadeUpFast 0.28s ease-out;
+      animation: fadeUpFast 0.25s ease-out;
     }
     @keyframes fadeUpFast {
       from { opacity: 0; transform: translateY(10px); }
@@ -860,18 +862,17 @@
       padding: 4px 0;
     }
     .voter-header img {
-      height: 32px;
-      max-width: 90px;
+      height: 36px;
+      max-width: 110px;
       object-fit: contain;
     }
     .voter-header h1 {
-      font-size: 1.05rem;
+      font-size: 1.08rem;
       font-weight: 800;
       letter-spacing: -0.01em;
       color: #f1f5f9;
     }
 
-    /* Mode Switcher Tabs (Hanya tampil jika Menu Classic dibuka oleh Admin) */
     .voter-mode-nav {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -895,9 +896,8 @@
       box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
     }
 
-    /* Kartu Verifikasi Desain yang Di-scan (Pratinjau Kecil & Ringan) */
     .voter-card {
-      background: rgba(18, 24, 39, 0.92);
+      background: rgba(18, 24, 39, 0.94);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 22px;
       padding: 18px;
@@ -927,11 +927,10 @@
       border-color: rgba(16, 185, 129, 0.35);
     }
 
-    /* Pratinjau Kecil untuk Konfirmasi Pilihan */
     .voter-preview-frame {
       width: 100%;
-      max-width: 260px;
-      height: 185px;
+      max-width: 280px;
+      height: 195px;
       background: #070b14;
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 16px;
@@ -947,13 +946,12 @@
       max-height: 100%;
       object-fit: contain;
       border-radius: 10px;
-      transition: transform 0.3s ease;
     }
     .voter-design-tag {
       position: absolute;
       top: 8px;
       left: 8px;
-      background: rgba(7, 11, 20, 0.82);
+      background: rgba(7, 11, 20, 0.85);
       border: 1px solid rgba(255, 255, 255, 0.16);
       padding: 3px 9px;
       border-radius: 999px;
@@ -963,7 +961,7 @@
     }
 
     .voter-design-title {
-      font-size: 1.2rem;
+      font-size: 1.18rem;
       font-weight: 800;
       color: #ffffff;
       line-height: 1.25;
@@ -974,13 +972,12 @@
       margin-top: -6px;
     }
 
-    /* Tombol Vote Interaktif dengan Animasi Memukau */
     .btn-vote-hero {
       position: relative;
       width: 100%;
       padding: 16px 22px;
       border-radius: 16px;
-      font-size: 1.08rem;
+      font-size: 1.06rem;
       font-weight: 800;
       letter-spacing: 0.03em;
       color: #ffffff;
@@ -1007,17 +1004,13 @@
       transform: rotate(25deg);
       animation: shimmerSweep 2.8s infinite;
     }
-    .btn-vote-hero:active:not(:disabled) {
-      transform: scale(0.96);
-    }
+    .btn-vote-hero:active:not(:disabled) { transform: scale(0.96); }
     .btn-vote-hero.voted-state {
       background: linear-gradient(135deg, #059669, #10b981);
       box-shadow: 0 10px 26px rgba(16, 185, 129, 0.42);
       animation: none;
     }
-    .btn-vote-hero.voted-state::after {
-      display: none;
-    }
+    .btn-vote-hero.voted-state::after { display: none; }
 
     @keyframes gradientFlow {
       0%, 100% { background-position: 0% 50%; }
@@ -1032,7 +1025,6 @@
       55%, 100% { left: 130%; }
     }
 
-    /* Tombol Ganti Vote (Buka Kamera Scan Ulang) */
     .btn-change-vote {
       width: 100%;
       padding: 12px 16px;
@@ -1047,11 +1039,8 @@
       justify-content: center;
       gap: 8px;
     }
-    .btn-change-vote:hover {
-      background: rgba(255, 255, 255, 0.12);
-    }
+    .btn-change-vote:hover { background: rgba(255, 255, 255, 0.12); }
 
-    /* Animasi Sukses Setelah Vote */
     .vote-success-banner {
       width: 100%;
       background: rgba(16, 185, 129, 0.12);
@@ -1065,12 +1054,12 @@
       animation: popSuccess 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .success-check-circle {
-      width: 46px;
-      height: 46px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background: var(--success);
       color: #052e16;
-      font-size: 1.5rem;
+      font-size: 1.4rem;
       font-weight: 900;
       display: flex;
       align-items: center;
@@ -1080,6 +1069,64 @@
     @keyframes popSuccess {
       from { opacity: 0; transform: scale(0.82); }
       to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Grafik Perolehan Suara Live di HP Responden */
+    .voter-live-card {
+      background: rgba(18, 24, 39, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .voter-live-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+    .voter-chart-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 8px 10px;
+      border-radius: 12px;
+    }
+    .voter-chart-row img {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #070b14;
+      flex-shrink: 0;
+    }
+    .voter-chart-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .voter-chart-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.8rem;
+      margin-bottom: 4px;
+    }
+    .voter-chart-name {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .voter-chart-val {
+      font-weight: 800;
+      color: #cbd5e1;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
     }
 
     /* Menu Classic di HP Peserta */
@@ -1105,9 +1152,7 @@
       background: rgba(99, 102, 241, 0.14);
       transform: translateY(-2px);
     }
-    .classic-item.already-voted {
-      border-color: var(--success);
-    }
+    .classic-item.already-voted { border-color: var(--success); }
     .classic-item .img-box {
       width: 100%;
       height: 120px;
@@ -1133,7 +1178,7 @@
       text-overflow: ellipsis;
     }
 
-    /* Modal Kamera QR Scanner (Untuk Ganti Vote) */
+    /* Modal Kamera QR Scanner */
     .scanner-modal {
       position: fixed;
       inset: 0;
@@ -1157,15 +1202,9 @@
       box-shadow: 0 0 36px rgba(99, 102, 241, 0.35);
       position: relative;
     }
-    #qr-reader {
-      width: 100%;
-    }
-    #qr-reader video {
-      object-fit: cover !important;
-      border-radius: 18px;
-    }
+    #qr-reader { width: 100%; }
+    #qr-reader video { object-fit: cover !important; border-radius: 18px; }
 
-    /* Skeleton Loader Cepat (<3 detik) */
     .skeleton-pulse {
       background: linear-gradient(90deg, #131a2a 25%, #1e293b 50%, #131a2a 75%);
       background-size: 200% 100%;
@@ -1188,7 +1227,7 @@
   <section id="view-screen" class="hidden">
     <header class="stage-header">
       <div class="stage-brand">
-        <img id="screen-logo" class="stage-logo hidden" alt="Logo" />
+        <img id="screen-logo" class="stage-logo hidden" alt="Logo" referrerpolicy="no-referrer" />
         <h1 id="screen-title" class="stage-title">Memuat Voting...</h1>
       </div>
       <div class="stage-header-right">
@@ -1236,7 +1275,7 @@
     <div id="admin-dashboard" class="admin-shell hidden">
       <header class="admin-topbar">
         <div class="admin-brand">
-          <img id="admin-header-logo" class="hidden" alt="Logo" />
+          <img id="admin-header-logo" class="hidden" alt="Logo" referrerpolicy="no-referrer" />
           <div>
             <h1 id="admin-header-title">Dashboard Admin Voting</h1>
             <small id="admin-session-badge">Sesi Aktif: -</small>
@@ -1268,7 +1307,7 @@
             <div class="form-group">
               <label class="field-label">Upload Logo (PNG transparan disarankan, tanpa kompresi)</label>
               <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-                <img id="preview-logo" src="" alt="Preview Logo" class="hidden"
+                <img id="preview-logo" src="" alt="Preview Logo" class="hidden" referrerpolicy="no-referrer"
                   style="height:56px; max-width:140px; object-fit:contain; background:#090d16; padding:6px; border-radius:10px; border:1px solid var(--border);" />
                 <input type="file" id="input-logo-file" accept="image/*" style="max-width:260px;" />
                 <button id="btn-upload-logo" class="btn btn-ghost btn-sm">Upload Logo</button>
@@ -1331,7 +1370,7 @@
             <div class="toggle-row">
               <div>
                 <strong>Tampilkan Hasil Langsung (Live)</strong>
-                <span>Jika mati, skor disembunyikan di Layar Besar sampai Anda mengaktifkannya nanti.</span>
+                <span>Jika mati, skor disembunyikan di Layar Besar & HP peserta sampai Anda mengaktifkannya nanti.</span>
               </div>
               <label class="switch">
                 <input type="checkbox" id="cfg-show-live" />
@@ -1417,12 +1456,14 @@
         <div id="admin-qr-grid" class="qr-grid"></div>
       </div>
 
-      <!-- TAB 4: HASIL REALTIME -->
+      <!-- TAB 4: HASIL REALTIME + DOWNLOAD EXCEL / PDF -->
       <div id="tab-results" class="tab-pane hidden">
         <div class="card">
           <div class="card-title">
             <span>Perolehan Suara Sementara (Total: <span id="admin-total-votes">0</span> suara)</span>
-            <div style="display:flex; gap:8px;">
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button id="btn-export-excel" class="btn btn-success btn-sm" onclick="exportResultsExcel()">📊 Download Excel (.xlsx)</button>
+              <button id="btn-export-pdf" class="btn btn-primary btn-sm" onclick="exportResultsPDF()">📄 Download PDF (.pdf)</button>
               <button class="btn btn-ghost btn-sm" onclick="refreshAdminData()">Refresh</button>
               <button id="btn-reset-votes" class="btn btn-danger btn-sm">Reset Sesi (Skor jadi 0)</button>
             </div>
@@ -1434,16 +1475,15 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- VIEW 3: PESERTA VOTING (TAHAP 4 - LENGKAP)                -->
+  <!-- VIEW 3: PESERTA VOTING (LOGO + GAMBAR + VOTE + GRAFIK)    -->
   <!-- ========================================================= -->
   <section id="view-voter" class="hidden">
     <div class="voter-shell">
       <header class="voter-header">
-        <img id="voter-logo" class="hidden" alt="Logo" />
+        <img id="voter-logo" class="hidden" alt="Logo" referrerpolicy="no-referrer" />
         <h1 id="voter-event-title">VOTING DESAIN</h1>
       </header>
 
-      <!-- Navigasi Mode (Muncul otomatis hanya jika Menu Classic dibuka oleh Admin) -->
       <div id="voter-mode-nav" class="voter-mode-nav hidden">
         <button id="nav-tab-scan" class="voter-nav-btn active" onclick="switchVoterTab('single')">Pilihan Scan QR</button>
         <button id="nav-tab-classic" class="voter-nav-btn" onclick="switchVoterTab('classic')">Semua Desain</button>
@@ -1457,13 +1497,13 @@
         <div class="skeleton-pulse" style="width:100%; height:52px; border-radius:16px;"></div>
       </div>
 
-      <!-- PANE A: Tampilan Konfirmasi Desain Hasil Scan QR -->
+      <!-- PANE A: Konfirmasi Desain Hasil Scan QR -->
       <div id="voter-pane-single" class="voter-card hidden">
         <div id="voter-quota-badge" class="voter-quota-pill">Memeriksa hak suara...</div>
 
         <div class="voter-preview-frame">
           <span id="voter-design-num" class="voter-design-tag">#1</span>
-          <img id="voter-design-img" src="" alt="Preview Desain" />
+          <img id="voter-design-img" src="" alt="Preview Desain" referrerpolicy="no-referrer" />
         </div>
 
         <div>
@@ -1471,20 +1511,17 @@
           <p class="voter-confirm-hint">Pastikan gambar di atas sudah sesuai dengan pilihan Anda</p>
         </div>
 
-        <!-- Banner Sukses setelah Vote -->
         <div id="voter-success-box" class="vote-success-banner hidden">
           <div class="success-check-circle">✓</div>
           <strong style="font-size:1rem; color:#6ee7b7;">Suara Anda Berhasil Masuk!</strong>
           <span id="voter-success-sub" style="font-size:0.8rem; color:var(--muted);">Terima kasih telah berpartisipasi.</span>
         </div>
 
-        <!-- Tombol Vote Interaktif -->
         <button id="btn-submit-vote" class="btn-vote-hero">
           <span>★</span>
           <span id="btn-vote-label">VOTE DESAIN INI</span>
         </button>
 
-        <!-- Tombol Ganti Vote -> Langsung buka kamera scanner QR -->
         <button id="btn-change-vote" class="btn-change-vote" onclick="openQrScannerModal()">
           <span>📷</span>
           <span>Ganti Vote (Scan Barcode Lain)</span>
@@ -1515,9 +1552,18 @@
           </button>
         </div>
       </div>
+
+      <!-- Grafik & Perolehan Suara Sementara di HP Responden -->
+      <div id="voter-live-chart-card" class="voter-live-card hidden">
+        <div class="voter-live-head">
+          <span>📊 Perolehan Suara Sementara</span>
+          <span id="voter-live-total" class="badge gold">0 suara</span>
+        </div>
+        <div id="voter-live-chart-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
     </div>
 
-    <!-- Modal Kamera QR Scanner (Saat klik Ganti Vote) -->
+    <!-- Modal Kamera QR Scanner -->
     <div id="scanner-modal" class="scanner-modal hidden">
       <div style="text-align:center;">
         <h2 style="font-size:1.15rem; margin-bottom:4px;">Scan Barcode Desain Lain</h2>
@@ -1540,6 +1586,7 @@
       data: null,
       uploadQueue: [],
       resultsTimer: null,
+      loadedScripts: {},
       screen: {
         layoutSignature: "",
         cardRefs: {},
@@ -1554,6 +1601,8 @@
         selectedDesignId: "",
         classicSelectedId: "",
         myVotes: [],
+        votes: {},
+        totalVotes: 0,
         config: null,
         designs: [],
         scannerInstance: null,
@@ -1561,7 +1610,7 @@
       }
     };
 
-    /* ================= HELPER UMUM ================= */
+    /* ================= HELPER UMUM & GAMBAR ================= */
     function showToast(msg, type = "info") {
       const container = document.getElementById("toast-container");
       const el = document.createElement("div");
@@ -1571,19 +1620,67 @@
       setTimeout(() => el.remove(), 3400);
     }
 
-    function getDriveImgUrl(fileId, size = "thumb") {
-      if (!fileId) return "";
-      if (size === "full") return `https://lh3.googleusercontent.com/d/${fileId}=s0`;
-      return `https://lh3.googleusercontent.com/d/${fileId}=w480`;
+    function loadExternalScript(src) {
+      if (AppState.loadedScripts[src]) return AppState.loadedScripts[src];
+      AppState.loadedScripts[src] = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = () => {
+          delete AppState.loadedScripts[src];
+          reject(new Error("Gagal memuat library: " + src));
+        };
+        document.head.appendChild(s);
+      });
+      return AppState.loadedScripts[src];
     }
 
-    function attachImgFallback(imgEl, fileId) {
+    function getDriveImgCandidates(fileId, preferFull = false) {
+      if (!fileId) return [];
+      const sz = preferFull ? "1600" : "600";
+      return [
+        `https://lh3.googleusercontent.com/d/${fileId}=w${sz}`,
+        `https://drive.google.com/thumbnail?id=${fileId}&sz=w${sz}`,
+        `https://drive.usercontent.google.com/download?id=${fileId}&export=view`
+      ];
+    }
+
+    function setDriveImage(imgEl, fileId, preferFull = false) {
+      if (!imgEl || !fileId) return;
+      const urls = getDriveImgCandidates(fileId, preferFull);
+      let idx = 0;
+      imgEl.referrerPolicy = "no-referrer";
       imgEl.onerror = function () {
-        if (!this.dataset.triedFallback) {
-          this.dataset.triedFallback = "1";
-          this.src = `https://drive.google.com/thumbnail?id=${fileId}&sz=w1600`;
+        idx++;
+        if (idx < urls.length) {
+          this.src = urls[idx];
+        } else {
+          this.onerror = null;
         }
       };
+      imgEl.src = urls[0];
+    }
+
+    function renderSafeQR(container, text, size = 200) {
+      container.innerHTML = "";
+      try {
+        if (typeof QRCode !== "undefined") {
+          new QRCode(container, {
+            text,
+            width: size,
+            height: size,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M
+          });
+          return;
+        }
+      } catch (e) {}
+      const fallbackImg = document.createElement("img");
+      fallbackImg.alt = "QR Code";
+      fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
+      container.appendChild(fallbackImg);
     }
 
     async function apiGet(paramsObj) {
@@ -1715,7 +1812,7 @@
     function applyBigScreenFlags(config) {
       const screenEl = document.getElementById("view-screen");
       const isClassic = config.voting_mode === "classic";
-      const showLive = !!config.show_results_live;
+      const showLive = config.show_results_live !== false;
       const isTop = config.widget_position === "top";
 
       screenEl.classList.toggle("mode-classic", isClassic);
@@ -1743,14 +1840,13 @@
 
     function renderBigScreenStage(config, designs) {
       const titleEl = document.getElementById("screen-title");
-      titleEl.textContent = config.title || "VOTING DESAIN";
+      titleEl.textContent = config.title || "VOTING DESAIN TERBAIK";
       document.title = config.title || "Voting Desain Interaktif";
 
       const logoEl = document.getElementById("screen-logo");
       if (config.logo_file_id) {
-        logoEl.src = getDriveImgUrl(config.logo_file_id, "full");
         logoEl.classList.remove("hidden");
-        attachImgFallback(logoEl, config.logo_file_id);
+        setDriveImage(logoEl, config.logo_file_id, false);
       } else {
         logoEl.classList.add("hidden");
       }
@@ -1761,15 +1857,7 @@
 
       if (config.voting_mode === "classic" && designs.length > 0) {
         classicDock.classList.remove("hidden");
-        classicQrBox.innerHTML = "";
-        new QRCode(classicQrBox, {
-          text: `${baseUrl}?mode=classic`,
-          width: 240,
-          height: 240,
-          colorDark: "#000000",
-          colorLight: "#ffffff",
-          correctLevel: QRCode.CorrectLevel.M
-        });
+        renderSafeQR(classicQrBox, `${baseUrl}?mode=classic`, 240);
       } else {
         classicDock.classList.add("hidden");
       }
@@ -1802,16 +1890,14 @@
         card.className = "stage-card";
         card.dataset.designId = d.design_id;
 
-        const thumbUrl = getDriveImgUrl(d.file_id, "thumb");
-        const fullUrl = getDriveImgUrl(d.file_id, "full");
         const voteUrl = `${baseUrl}?v=${encodeURIComponent(d.design_id)}`;
 
         card.innerHTML = `
-          <div class="stage-ambient" style="background-image:url('${thumbUrl}')"></div>
+          <img class="stage-ambient-img" alt="" aria-hidden="true" />
           <div class="stage-art">
             <span class="stage-num-chip">#${idx + 1}</span>
             <div class="winner-star" title="Suara Terbanyak">★</div>
-            <img src="${fullUrl}" alt="${d.title}" />
+            <img alt="${d.title}" />
           </div>
           <div class="stage-bottom-dock">
             <div class="stage-widget">
@@ -1831,18 +1917,9 @@
           </div>
         `;
 
-        const imgEl = card.querySelector(".stage-art img");
-        attachImgFallback(imgEl, d.file_id);
-
-        const qrBox = card.querySelector(".stage-qr-box");
-        new QRCode(qrBox, {
-          text: voteUrl,
-          width: 220,
-          height: 220,
-          colorDark: "#000000",
-          colorLight: "#ffffff",
-          correctLevel: QRCode.CorrectLevel.M
-        });
+        setDriveImage(card.querySelector(".stage-ambient-img"), d.file_id, false);
+        setDriveImage(card.querySelector(".stage-art img"), d.file_id, true);
+        renderSafeQR(card.querySelector(".stage-qr-box"), voteUrl, 220);
 
         grid.appendChild(card);
 
@@ -1857,7 +1934,7 @@
     }
 
     function updateBigScreenVotes(votes, totalVotes, config) {
-      const showLive = !!config.show_results_live;
+      const showLive = config.show_results_live !== false;
       const totalLabel = document.getElementById("screen-total-label");
 
       if (!config.voting_open) {
@@ -1901,7 +1978,7 @@
     }
 
     /* ========================================================= */
-    /* MODUL 2: WEB ADMIN                                        */
+    /* MODUL 2: WEB ADMIN + EXPORT EXCEL & PDF                   */
     /* ========================================================= */
     function initAdminModule() {
       document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -2012,19 +2089,16 @@
       const headerLogo = document.getElementById("admin-header-logo");
       const previewLogo = document.getElementById("preview-logo");
       if (config.logo_file_id) {
-        const logoUrl = getDriveImgUrl(config.logo_file_id, "thumb");
-        headerLogo.src = logoUrl;
         headerLogo.classList.remove("hidden");
-        attachImgFallback(headerLogo, config.logo_file_id);
+        setDriveImage(headerLogo, config.logo_file_id, false);
 
-        previewLogo.src = logoUrl;
         previewLogo.classList.remove("hidden");
-        attachImgFallback(previewLogo, config.logo_file_id);
+        setDriveImage(previewLogo, config.logo_file_id, false);
       }
 
       document.getElementById("cfg-title").value = config.title || "";
       document.getElementById("cfg-voting-open").checked = !!config.voting_open;
-      document.getElementById("cfg-show-live").checked = !!config.show_results_live;
+      document.getElementById("cfg-show-live").checked = config.show_results_live !== false;
       document.getElementById("cfg-allow-classic").checked = !!config.allow_classic_menu;
       document.getElementById("cfg-widget-position").value = config.widget_position || "bottom";
       document.getElementById("cfg-voting-mode").value = config.voting_mode || "interactive";
@@ -2052,7 +2126,7 @@
         card.className = "design-admin-card";
         card.innerHTML = `
           <div class="thumb">
-            <img src="${getDriveImgUrl(d.file_id, "thumb")}" alt="${d.title}" loading="lazy" />
+            <img alt="${d.title}" loading="lazy" />
           </div>
           <div class="body">
             <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -2061,12 +2135,12 @@
             </div>
             <div class="title">${d.title}</div>
             <div style="display:flex; gap:8px; margin-top:auto; padding-top:6px;">
-              <a href="${getDriveImgUrl(d.file_id, "full")}" target="_blank" class="btn btn-ghost btn-sm" style="flex:1; text-decoration:none;">Lihat Asli</a>
+              <a href="https://drive.google.com/file/d/${d.file_id}/view" target="_blank" class="btn btn-ghost btn-sm" style="flex:1; text-decoration:none;">Lihat Asli</a>
               <button class="btn btn-danger btn-sm" onclick="deleteDesign('${d.design_id}', '${d.title.replace(/'/g, "\\'")}')">Hapus</button>
             </div>
           </div>
         `;
-        attachImgFallback(card.querySelector("img"), d.file_id);
+        setDriveImage(card.querySelector("img"), d.file_id, false);
         container.appendChild(card);
       });
     }
@@ -2287,18 +2361,15 @@
       container.appendChild(card);
 
       const qrBox = card.querySelector(".qr-box");
-      new QRCode(qrBox, {
-        text: url,
-        width: 170,
-        height: 170,
-        colorDark: "#000000",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M
-      });
+      renderSafeQR(qrBox, url, 170);
 
       card.querySelector("button").addEventListener("click", () => {
         const canvas = qrBox.querySelector("canvas");
-        if (!canvas) return;
+        if (!canvas) {
+          const img = qrBox.querySelector("img");
+          if (img) window.open(img.src, "_blank");
+          return;
+        }
         const padded = document.createElement("canvas");
         const pad = 20;
         padded.width = canvas.width + pad * 2;
@@ -2315,45 +2386,243 @@
       });
     }
 
+    function getSortedResultsSnapshot() {
+      if (!AppState.data) return { rows: [], totalVotes: 0, config: {} };
+      const { config = {}, designs = [], votes = {}, totalVotes = 0 } = AppState.data;
+      const maxVotes = Math.max(0, ...designs.map(d => votes[d.design_id] || 0));
+      const sorted = [...designs]
+        .map((d, origIdx) => {
+          const count = votes[d.design_id] || 0;
+          const pct = totalVotes > 0 ? Number(((count / totalVotes) * 100).toFixed(1)) : 0;
+          const isWinner = maxVotes > 0 && count === maxVotes;
+          return {
+            origNum: origIdx + 1,
+            design_id: d.design_id,
+            title: d.title,
+            file_id: d.file_id,
+            count,
+            pct,
+            isWinner
+          };
+        })
+        .sort((a, b) => b.count - a.count);
+
+      return { rows: sorted, totalVotes, config };
+    }
+
     function renderAdminResults() {
       const list = document.getElementById("admin-results-list");
       const totalEl = document.getElementById("admin-total-votes");
       if (!AppState.data) return;
 
-      const { designs, votes = {}, totalVotes = 0 } = AppState.data;
+      const { rows, totalVotes } = getSortedResultsSnapshot();
       totalEl.textContent = totalVotes;
       list.innerHTML = "";
 
-      if (!designs.length) {
+      if (!rows.length) {
         list.innerHTML = `<p style="color:var(--muted);">Belum ada desain untuk dinilai.</p>`;
         return;
       }
 
-      const maxVotes = Math.max(0, ...designs.map(d => votes[d.design_id] || 0));
-      const sorted = [...designs].sort((a, b) => (votes[b.design_id] || 0) - (votes[a.design_id] || 0));
-
-      sorted.forEach(d => {
-        const count = votes[d.design_id] || 0;
-        const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
-        const isWinner = maxVotes > 0 && count === maxVotes;
-
+      rows.forEach(r => {
         const row = document.createElement("div");
         row.className = "result-row";
         row.innerHTML = `
-          <img src="${getDriveImgUrl(d.file_id, "thumb")}" alt="${d.title}" />
+          <img alt="${r.title}" />
           <div class="result-info">
             <div class="result-head">
-              <strong>${isWinner ? "★ " : ""}${d.title}</strong>
-              <span><strong>${count}</strong> suara (${pct}%)</span>
+              <strong>${r.isWinner ? "★ " : ""}${r.title}</strong>
+              <span><strong>${r.count}</strong> suara (${r.pct}%)</span>
             </div>
             <div class="bar-track">
-              <div class="bar-fill ${isWinner ? "winner" : ""}" style="width:${pct}%;"></div>
+              <div class="bar-fill ${r.isWinner ? "winner" : ""}" style="width:${r.pct}%;"></div>
             </div>
           </div>
         `;
-        attachImgFallback(row.querySelector("img"), d.file_id);
+        setDriveImage(row.querySelector("img"), r.file_id, false);
         list.appendChild(row);
       });
+    }
+
+    /* ===== EXPORT EXCEL (.xlsx) ===== */
+    async function exportResultsExcel() {
+      const { rows, totalVotes, config } = getSortedResultsSnapshot();
+      if (!rows.length) return showToast("Belum ada data untuk diexport.", "error");
+
+      const btn = document.getElementById("btn-export-excel");
+      btn.disabled = true;
+      btn.textContent = "Menyiapkan Excel...";
+
+      const nowStr = new Date().toLocaleString("id-ID");
+      const safeTitle = (config.title || "Voting_Desain").replace(/[^a-zA-Z0-9_-]+/g, "_");
+
+      try {
+        await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
+
+        const wb = XLSX.utils.book_new();
+        const sheetData = [
+          ["LAPORAN HASIL VOTING"],
+          ["Judul Event", config.title || "VOTING DESAIN TERBAIK"],
+          ["ID Sesi", config.session_id || "-"],
+          ["Waktu Export", nowStr],
+          ["Total Suara Masuk", totalVotes],
+          [],
+          ["Peringkat", "No. Urut", "ID Desain", "Nama Desain", "Jumlah Suara", "Persentase (%)", "Keterangan"]
+        ];
+
+        rows.forEach((r, idx) => {
+          sheetData.push([
+            idx + 1,
+            `#${r.origNum}`,
+            r.design_id,
+            r.title,
+            r.count,
+            r.pct,
+            r.isWinner ? "SUARA TERBANYAK" : "-"
+          ]);
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(sheetData);
+        ws["!cols"] = [
+          { wch: 11 },
+          { wch: 10 },
+          { wch: 16 },
+          { wch: 36 },
+          { wch: 15 },
+          { wch: 16 },
+          { wch: 20 }
+        ];
+
+        XLSX.utils.book_append_sheet(wb, ws, "Hasil Voting");
+        XLSX.writeFile(wb, `Hasil_${safeTitle}.xlsx`);
+        showToast("File Excel (.xlsx) berhasil didownload!", "success");
+      } catch (err) {
+        // Fallback CSV otomatis jika CDN Excel offline
+        const csvLines = [
+          "Peringkat,No Urut,ID Desain,Nama Desain,Jumlah Suara,Persentase (%),Keterangan",
+          ...rows.map((r, idx) =>
+            `${idx + 1},#${r.origNum},"${r.design_id}","${r.title.replace(/"/g, '""')}",${r.count},${r.pct}%,"${r.isWinner ? "SUARA TERBANYAK" : "-"}"`
+          )
+        ];
+        const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `Hasil_${safeTitle}.csv`;
+        link.click();
+        showToast("File CSV (kompatibel Excel) berhasil didownload!", "success");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📊 Download Excel (.xlsx)";
+      }
+    }
+
+    /* ===== EXPORT PDF (.pdf DENGAN GRAFIK & TABEL) ===== */
+    async function exportResultsPDF() {
+      const { rows, totalVotes, config } = getSortedResultsSnapshot();
+      if (!rows.length) return showToast("Belum ada data untuk diexport.", "error");
+
+      const btn = document.getElementById("btn-export-pdf");
+      btn.disabled = true;
+      btn.textContent = "Membuat PDF...";
+
+      const nowStr = new Date().toLocaleString("id-ID");
+      const safeTitle = (config.title || "Voting_Desain").replace(/[^a-zA-Z0-9_-]+/g, "_");
+
+      try {
+        await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+        await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js");
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+        // Header Banner Gelap Profesional
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, 210, 36, "F");
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(16);
+        doc.text(String(config.title || "LAPORAN HASIL VOTING").toUpperCase(), 14, 16);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9.5);
+        doc.setTextColor(203, 213, 225);
+        doc.text(`Sesi: ${config.session_id || "-"}   |   Dicetak: ${nowStr}   |   Total Suara: ${totalVotes}`, 14, 26);
+
+        // Judul Bagian Grafik
+        let curY = 46;
+        doc.setTextColor(15, 23, 42);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11.5);
+        doc.text("Grafik Perolehan Suara", 14, curY);
+        curY += 6;
+
+        // Gambar Grafik Batang (Bar Chart) langsung di PDF
+        const barStartX = 76;
+        const barMaxW = 92;
+        rows.forEach((r, idx) => {
+          if (curY > 250) {
+            doc.addPage();
+            curY = 20;
+          }
+          const shortName = r.title.length > 28 ? r.title.slice(0, 26) + "..." : r.title;
+          doc.setFont("helvetica", r.isWinner ? "bold" : "normal");
+          doc.setFontSize(9);
+          doc.setTextColor(30, 41, 59);
+          doc.text(`${idx + 1}. ${shortName}`, 14, curY + 4.5);
+
+          // Track abu-abu
+          doc.setFillColor(226, 232, 240);
+          doc.roundedRect(barStartX, curY, barMaxW, 6, 1.5, 1.5, "F");
+
+          // Fill bar (Emas untuk pemenang, Indigo untuk lainnya)
+          const fillW = Math.max(r.pct > 0 ? 2 : 0, (r.pct / 100) * barMaxW);
+          if (fillW > 0) {
+            if (r.isWinner) {
+              doc.setFillColor(245, 158, 11);
+            } else {
+              doc.setFillColor(99, 102, 241);
+            }
+            doc.roundedRect(barStartX, curY, fillW, 6, 1.5, 1.5, "F");
+          }
+
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(8.5);
+          doc.text(`${r.count} (${r.pct}%)`, barStartX + barMaxW + 3, curY + 4.5);
+          curY += 9.5;
+        });
+
+        curY += 6;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text("Tabel Rekapitulasi Lengkap", 14, curY);
+
+        doc.autoTable({
+          startY: curY + 4,
+          head: [["Peringkat", "No.", "ID Desain", "Nama Desain", "Suara", "Persentase", "Status"]],
+          body: rows.map((r, idx) => [
+            idx + 1,
+            `#${r.origNum}`,
+            r.design_id,
+            r.title,
+            r.count,
+            `${r.pct}%`,
+            r.isWinner ? "Suara Terbanyak" : "-"
+          ]),
+          styles: { fontSize: 9, cellPadding: 3 },
+          headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: "bold" },
+          alternateRowStyles: { fillColor: [248, 250, 252] }
+        });
+
+        doc.save(`Laporan_${safeTitle}.pdf`);
+        showToast("Laporan PDF berhasil didownload!", "success");
+      } catch (err) {
+        showToast("Gagal membuat PDF: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📄 Download PDF (.pdf)";
+      }
     }
 
     async function handleResetSession() {
@@ -2369,7 +2638,7 @@
     }
 
     /* ========================================================= */
-    /* MODUL 3: PESERTA VOTING (TAHAP 4)                         */
+    /* MODUL 3: PESERTA VOTING (LOGO + GAMBAR + VOTE + GRAFIK)   */
     /* ========================================================= */
     function getOrCreateVoterToken() {
       const KEY = "vd_voter_token_v1";
@@ -2428,23 +2697,23 @@
         });
         if (resp.status !== "ok") throw new Error(resp.message);
 
-        const { config, designs, myVotes } = resp.data;
+        const { config, designs, myVotes, votes, totalVotes } = resp.data;
         AppState.voter.config = config;
         AppState.voter.designs = designs || [];
         AppState.voter.myVotes = myVotes || [];
+        AppState.voter.votes = votes || {};
+        AppState.voter.totalVotes = totalVotes || 0;
 
-        // Header Event
-        document.getElementById("voter-event-title").textContent = config.title || "VOTING DESAIN";
+        // Tampilkan Logo & Judul Event di HP Responden
+        document.getElementById("voter-event-title").textContent = config.title || "VOTING DESAIN TERBAIK";
         if (config.logo_file_id) {
           const vLogo = document.getElementById("voter-logo");
-          vLogo.src = getDriveImgUrl(config.logo_file_id, "thumb");
           vLogo.classList.remove("hidden");
-          attachImgFallback(vLogo, config.logo_file_id);
+          setDriveImage(vLogo, config.logo_file_id, false);
         }
 
         document.getElementById("voter-loading").classList.add("hidden");
 
-        // Cek apakah Menu Classic dibuka Admin
         const classicUnlocked = !!config.allow_classic_menu || config.voting_mode === "classic";
         const navWrap = document.getElementById("voter-mode-nav");
         if (classicUnlocked && initialDesignId) {
@@ -2453,21 +2722,62 @@
           navWrap.classList.add("hidden");
         }
 
-        // Tentukan tab awal
         if (mode === "classic" || (!initialDesignId && classicUnlocked)) {
           switchVoterTab("classic");
         } else if (initialDesignId) {
           switchVoterTab("single");
         } else {
-          // Jika dibuka tanpa ?v= dan Menu Classic dikunci, langsung arahkan ke Scanner QR
           switchVoterTab("classic");
         }
+
+        renderVoterLiveChart();
       } catch (err) {
         document.getElementById("voter-loading").innerHTML = `
           <p style="color:#fca5a5;">Gagal memuat halaman voting. Periksa koneksi internet Anda.</p>
           <button class="btn btn-primary" onclick="location.reload()">Coba Lagi</button>
         `;
       }
+    }
+
+    function renderVoterLiveChart() {
+      const { config, designs, votes, totalVotes } = AppState.voter;
+      const card = document.getElementById("voter-live-chart-card");
+      if (!config || config.show_results_live === false || !designs.length) {
+        card.classList.add("hidden");
+        return;
+      }
+
+      card.classList.remove("hidden");
+      document.getElementById("voter-live-total").textContent = `${totalVotes} suara`;
+
+      const list = document.getElementById("voter-live-chart-list");
+      list.innerHTML = "";
+
+      const maxVotes = Math.max(0, ...designs.map(d => votes[d.design_id] || 0));
+      const sorted = [...designs].sort((a, b) => (votes[b.design_id] || 0) - (votes[a.design_id] || 0));
+
+      sorted.forEach(d => {
+        const count = votes[d.design_id] || 0;
+        const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+        const isWinner = maxVotes > 0 && count === maxVotes;
+
+        const row = document.createElement("div");
+        row.className = "voter-chart-row";
+        row.innerHTML = `
+          <img alt="${d.title}" />
+          <div class="voter-chart-info">
+            <div class="voter-chart-top">
+              <span class="voter-chart-name">${isWinner ? "★ " : ""}${d.title}</span>
+              <span class="voter-chart-val">${count} (${pct}%)</span>
+            </div>
+            <div class="bar-track" style="height:7px;">
+              <div class="bar-fill ${isWinner ? "winner" : ""}" style="width:${pct}%;"></div>
+            </div>
+          </div>
+        `;
+        setDriveImage(row.querySelector("img"), d.file_id, false);
+        list.appendChild(row);
+      });
     }
 
     function switchVoterTab(tabName) {
@@ -2511,8 +2821,7 @@
       document.getElementById("voter-design-title").textContent = design.title;
 
       const imgEl = document.getElementById("voter-design-img");
-      imgEl.src = getDriveImgUrl(design.file_id, "thumb");
-      attachImgFallback(imgEl, design.file_id);
+      setDriveImage(imgEl, design.file_id, false);
 
       const quotaBadge = document.getElementById("voter-quota-badge");
       const btnVote = document.getElementById("btn-submit-vote");
@@ -2588,11 +2897,11 @@
         item.innerHTML = `
           <div class="img-box">
             <span class="voter-design-tag">#${idx + 1}${isVoted ? " ✓" : ""}</span>
-            <img src="${getDriveImgUrl(d.file_id, "thumb")}" alt="${d.title}" loading="lazy" />
+            <img alt="${d.title}" loading="lazy" />
           </div>
           <div class="c-title">${d.title}</div>
         `;
-        attachImgFallback(item.querySelector("img"), d.file_id);
+        setDriveImage(item.querySelector("img"), d.file_id, false);
 
         item.addEventListener("click", () => {
           if (!config.voting_open || remaining <= 0) return;
@@ -2645,8 +2954,9 @@
         if (resp.status === "ok") {
           AppState.voter.myVotes = resp.myVotes || AppState.voter.myVotes.concat([designId]);
           AppState.voter.classicSelectedId = "";
+          if (resp.votes) AppState.voter.votes = resp.votes;
+          if (resp.totalVotes !== undefined) AppState.voter.totalVotes = resp.totalVotes;
 
-          // Getar halus di HP & jalankan animasi konfeti meriah
           navigator.vibrate?.([40, 30, 80]);
           launchConfettiBurst();
           showToast(resp.message || "Suara berhasil tercatat!", "success");
@@ -2662,6 +2972,7 @@
           } else {
             renderVoterClassicPane();
           }
+          renderVoterLiveChart();
         } else {
           if (resp.myVotes) AppState.voter.myVotes = resp.myVotes;
           showToast(resp.message || "Tidak dapat mengirim vote.", "error");
@@ -2676,19 +2987,18 @@
       }
     }
 
-    /* ===== KAMERA QR SCANNER DI DALAM BROWSER (UNTUK GANTI VOTE) ===== */
+    /* ===== KAMERA QR SCANNER (LAZY-LOAD SAAT TOMBOL DIKLIK) ===== */
     async function openQrScannerModal() {
       const modal = document.getElementById("scanner-modal");
       const statusText = document.getElementById("scanner-status-text");
       modal.classList.remove("hidden");
-      statusText.textContent = "Mengaktifkan kamera HP...";
-
-      if (typeof Html5Qrcode === "undefined") {
-        statusText.textContent = "Modul kamera sedang dimuat, tunggu 1 detik lalu coba lagi.";
-        return;
-      }
+      statusText.textContent = "Menyiapkan kamera pemindai QR...";
 
       try {
+        if (typeof Html5Qrcode === "undefined") {
+          await loadExternalScript("https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js");
+        }
+
         if (AppState.voter.scannerInstance) {
           await closeQrScannerModal(true);
         }
@@ -2708,7 +3018,7 @@
         );
         statusText.textContent = "Arahkan kotak kamera ke QR Code desain di layar besar";
       } catch (err) {
-        statusText.textContent = "Izin kamera ditolak atau tidak tersedia. Anda juga bisa scan langsung memakai kamera bawaan HP.";
+        statusText.textContent = "Izin kamera ditolak atau tidak tersedia. Anda bisa menutup kamera ini dan scan langsung memakai kamera bawaan HP.";
       }
     }
 
@@ -2748,7 +3058,6 @@
           if (found) {
             AppState.voter.selectedDesignId = found.design_id;
             document.getElementById("voter-success-box").classList.add("hidden");
-            // Update URL bar tanpa reload halaman agar cepat
             const nextUrl = `${window.location.pathname}?v=${encodeURIComponent(found.design_id)}`;
             window.history.replaceState({}, "", nextUrl);
             switchVoterTab("single");
@@ -2762,7 +3071,7 @@
       }
     }
 
-    /* ===== ANIMASI KONFETI RINGAN SAAT VOTE BERHASIL ===== */
+    /* ===== ANIMASI KONFETI SAAT VOTE BERHASIL ===== */
     function launchConfettiBurst() {
       const canvas = document.getElementById("confetti-canvas");
       const ctx = canvas.getContext("2d");
@@ -2788,7 +3097,7 @@
         particles.forEach(p => {
           p.x += p.vx;
           p.y += p.vy;
-          p.vy += 0.42; // gravitasi
+          p.vy += 0.42;
           p.rot += p.vRot;
           ctx.save();
           ctx.translate(p.x, p.y);
