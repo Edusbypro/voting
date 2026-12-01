@@ -1,0 +1,2813 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Voting Desain Interaktif</title>
+  <link rel="preconnect" href="https://script.google.com" />
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" />
+  <!-- Library QR Generator & QR Camera Scanner (defer agar tidak memperlambat tampilan awal <3 detik) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #121827;
+      --surface-2: #1b2438;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --gold: #fbbf24;
+      --gold-bright: #fde047;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ===== BUTTONS & INPUTS ===== */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn {
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover:not(:disabled) { background: #24304a; }
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 8px; }
+
+    input[type="text"], input[type="password"], input[type="number"], select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1322;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    label.field-label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    /* ===== TOAST NOTIFICATION ===== */
+    #toast-container {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      left: 16px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border-left: 4px solid var(--accent);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      font-size: 0.88rem;
+      max-width: 360px;
+      animation: slideIn 0.25s ease;
+    }
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ========================================================= */
+    /* VIEW 1: LAYAR BESAR (GALLERY / BIG SCREEN DISPLAY)        */
+    /* ========================================================= */
+    #view-screen {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 90%, rgba(14, 165, 233, 0.10), transparent 45%),
+        #050811;
+      padding: clamp(8px, 1.1vh, 14px) clamp(10px, 1.3vw, 18px);
+      gap: clamp(6px, 1vh, 12px);
+      position: relative;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+      min-height: clamp(42px, 5.5vh, 60px);
+      padding: 0 4px;
+    }
+    .stage-brand {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.2vw, 18px);
+      min-width: 0;
+    }
+    .stage-logo {
+      height: clamp(36px, 5.2vh, 54px);
+      max-width: 170px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));
+      flex-shrink: 0;
+    }
+    .stage-title {
+      font-size: clamp(1.25rem, 2.4vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #ffffff 30%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .stage-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: clamp(0.8rem, 1.05vw, 0.96rem);
+      font-weight: 700;
+      color: #e2e8f0;
+      backdrop-filter: blur(8px);
+    }
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+      animation: pulseDot 1.8s infinite;
+    }
+    .live-dot.closed {
+      background: var(--danger);
+      box-shadow: 0 0 10px var(--danger);
+      animation: none;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    .stage-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: clamp(10px, 1.2vw, 16px);
+    }
+
+    .stage-grid {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      gap: clamp(10px, 1.1vw, 16px);
+      align-content: stretch;
+    }
+    .stage-grid.scrollable {
+      overflow-y: auto;
+      grid-auto-rows: minmax(320px, 1fr);
+    }
+
+    .stage-classic-dock {
+      width: clamp(190px, 18vw, 260px);
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+    .stage-classic-qr {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 210px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+    .stage-classic-qr canvas,
+    .stage-classic-qr img {
+      width: 100% !important;
+      height: auto !important;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    /* Kartu Desain: Default Barcode di Bawah, otomatis ke Atas jika Admin memilih 'top' */
+    .stage-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: rgba(15, 23, 42, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 18px;
+      overflow: hidden;
+      min-width: 0;
+      min-height: 0;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.42);
+      transition: border-color 0.4s ease, box-shadow 0.4s ease;
+    }
+    #view-screen.widget-top .stage-card {
+      flex-direction: column-reverse;
+    }
+    .stage-card.is-winner {
+      border-color: rgba(251, 191, 36, 0.85);
+      box-shadow:
+        0 0 0 1px rgba(251, 191, 36, 0.4),
+        0 0 36px rgba(251, 191, 36, 0.25),
+        0 18px 44px rgba(0, 0, 0, 0.55);
+    }
+
+    .stage-ambient {
+      position: absolute;
+      inset: -15%;
+      background-size: cover;
+      background-position: center;
+      filter: blur(46px) saturate(1.45);
+      opacity: 0.22;
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.4s ease;
+    }
+    .stage-card.is-winner .stage-ambient { opacity: 0.34; }
+
+    .stage-art {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(6px, 0.8vh, 10px) clamp(8px, 0.9vw, 12px) 2px;
+    }
+    #view-screen.widget-top .stage-art {
+      padding: 2px clamp(8px, 0.9vw, 12px) clamp(6px, 0.8vh, 10px);
+    }
+    .stage-art img {
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+      filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.5));
+    }
+
+    .stage-num-chip {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 3;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(5, 8, 17, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      font-size: clamp(0.76rem, 0.95vw, 0.94rem);
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.95);
+      letter-spacing: 0.02em;
+    }
+
+    .winner-star {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 4;
+      width: clamp(36px, 4vw, 52px);
+      height: clamp(36px, 4vw, 52px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fef08a, #f59e0b);
+      color: #451a03;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.25rem, 2vw, 1.85rem);
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.85), 0 6px 14px rgba(0,0,0,0.45);
+      opacity: 0;
+      transform: scale(0.4) rotate(-25deg);
+      pointer-events: none;
+      transition: all 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .stage-card.is-winner .winner-star {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+      animation: starFloat 2.8s ease-in-out infinite 0.5s;
+    }
+    @keyframes starFloat {
+      0%, 100% { transform: scale(1) translateY(0); }
+      50% { transform: scale(1.08) translateY(-3px); }
+    }
+
+    /* Dock Barcode & Hasil (Terpisah dari gambar -> 0% memotong desain) */
+    .stage-bottom-dock {
+      position: relative;
+      z-index: 3;
+      flex-shrink: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px clamp(8px, 1vw, 14px) clamp(8px, 1.1vh, 14px);
+    }
+    #view-screen.widget-top .stage-bottom-dock {
+      padding: clamp(8px, 1.1vh, 14px) clamp(8px, 1vw, 14px) 4px;
+    }
+    #view-screen.mode-classic.results-hidden .stage-bottom-dock {
+      display: none;
+    }
+
+    .stage-widget {
+      width: clamp(104px, 11.5vh, 136px);
+      background: rgba(7, 11, 20, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: clamp(6px, 0.7vh, 9px);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(5px, 0.6vh, 8px);
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .stage-card.is-winner .stage-widget {
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.2), 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .stage-grid[data-density="dense"] .stage-widget {
+      width: clamp(78px, 8.5vh, 102px);
+      padding: 5px;
+      border-radius: 11px;
+      gap: 4px;
+    }
+
+    .stage-qr-wrap {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #view-screen.mode-classic .stage-qr-wrap {
+      display: none;
+    }
+    .stage-qr-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      padding: clamp(4px, 0.5vh, 7px);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stage-qr-box canvas,
+    .stage-qr-box img {
+      width: 100% !important;
+      height: auto !important;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .stage-score {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+    }
+    #view-screen.results-hidden .stage-score {
+      display: none;
+    }
+    .score-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 0 2px;
+    }
+    .score-number {
+      font-size: clamp(1.1rem, 2vh, 1.65rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.25s ease, color 0.3s ease;
+    }
+    .stage-grid[data-density="dense"] .score-number {
+      font-size: clamp(0.95rem, 1.5vh, 1.25rem);
+    }
+    .stage-card.is-winner .score-number {
+      color: var(--gold-bright);
+      text-shadow: 0 0 14px rgba(251, 191, 36, 0.45);
+    }
+    .score-number.vote-bump {
+      animation: votePop 0.55s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    @keyframes votePop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.32); color: #34d399; }
+      100% { transform: scale(1); }
+    }
+
+    .score-pct {
+      font-size: clamp(0.7rem, 1.05vh, 0.85rem);
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .score-bar-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .score-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #6366f1, #38bdf8);
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .stage-card.is-winner .score-bar-fill {
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+    }
+
+    .plus-one-burst {
+      position: absolute;
+      top: -18px;
+      right: 2px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #34d399;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+      animation: floatUpFade 1s ease-out forwards;
+    }
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translateY(4px) scale(0.9); }
+      100% { opacity: 0; transform: translateY(-22px) scale(1.25); }
+    }
+
+    .stage-corner-tools {
+      position: fixed;
+      bottom: 12px;
+      left: 14px;
+      z-index: 40;
+      display: flex;
+      gap: 8px;
+      opacity: 0.2;
+      transition: opacity 0.25s ease;
+    }
+    .stage-corner-tools:hover { opacity: 1; }
+    .corner-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    .corner-btn:hover { background: var(--accent); color: #fff; }
+
+    .stage-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    @media (max-width: 820px) {
+      #view-screen { height: auto; min-height: 100vh; overflow-y: auto; }
+      .stage-body { flex-direction: column; }
+      .stage-classic-dock { width: 100%; }
+      .stage-grid { grid-template-columns: 1fr !important; grid-template-rows: auto !important; }
+      .stage-card { min-height: 360px; }
+      .stage-widget { width: 112px; }
+    }
+
+    /* ========================================================= */
+    /* VIEW 2: ADMIN LAYOUT                                      */
+    /* ========================================================= */
+    .admin-login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px;
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+    .login-card h1 { font-size: 1.4rem; margin-bottom: 6px; }
+    .login-card p { color: var(--muted); font-size: 0.88rem; margin-bottom: 22px; }
+
+    .admin-shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+    .admin-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .admin-brand { display: flex; align-items: center; gap: 12px; }
+    .admin-brand img {
+      width: 42px; height: 42px; object-fit: contain;
+      border-radius: 10px; background: rgba(255,255,255,0.05); padding: 4px;
+    }
+    .admin-brand h1 { font-size: 1.25rem; }
+    .admin-brand small { color: var(--muted); font-size: 0.82rem; display: block; }
+    .admin-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .tab-btn {
+      padding: 10px 18px;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .form-group { margin-bottom: 16px; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .toggle-row strong { display: block; font-size: 0.92rem; }
+    .toggle-row span { font-size: 0.8rem; color: var(--muted); }
+    .switch {
+      position: relative; width: 48px; height: 26px; flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; background: #334155;
+      border-radius: 26px; transition: 0.25s; cursor: pointer;
+    }
+    .slider:before {
+      content: ""; position: absolute; height: 20px; width: 20px;
+      left: 3px; bottom: 3px; background: #fff;
+      border-radius: 50%; transition: 0.25s;
+    }
+    .switch input:checked + .slider { background: var(--success); }
+    .switch input:checked + .slider:before { transform: translateX(22px); }
+
+    .upload-box {
+      border: 2px dashed rgba(99, 102, 241, 0.45);
+      background: rgba(99, 102, 241, 0.06);
+      border-radius: 14px;
+      padding: 26px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .upload-box:hover { background: rgba(99, 102, 241, 0.12); border-color: var(--accent); }
+    .upload-queue {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .queue-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .queue-item img {
+      width: 100%; height: 130px; object-fit: contain;
+      background: #090d16; border-radius: 8px;
+    }
+    .file-meta { font-size: 0.76rem; color: var(--muted); }
+
+    .designs-admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .design-admin-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .design-admin-card .thumb {
+      width: 100%; height: 170px; background: #070a12;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .design-admin-card .thumb img {
+      width: 100%; height: 100%; object-fit: contain;
+    }
+    .design-admin-card .body {
+      padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1;
+    }
+    .design-admin-card .title { font-weight: 700; font-size: 0.95rem; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 6px;
+      font-size: 0.75rem; font-weight: 600; background: rgba(99,102,241,0.18); color: #a5b4fc;
+    }
+    .badge.gold { background: rgba(251,191,36,0.2); color: var(--gold); }
+
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .qr-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .qr-box {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-url {
+      font-size: 0.72rem;
+      color: var(--muted);
+      word-break: break-all;
+      background: #0b0f19;
+      padding: 6px 8px;
+      border-radius: 6px;
+      width: 100%;
+    }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      background: var(--surface-2);
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+    .result-row img {
+      width: 54px; height: 54px; object-fit: cover; border-radius: 8px; background: #000;
+    }
+    .result-info { flex: 1; min-width: 0; }
+    .result-head { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.92rem; }
+    .bar-track {
+      height: 10px; background: #0b0f19; border-radius: 99px; overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%; background: linear-gradient(90deg, var(--accent), #38bdf8);
+      border-radius: 99px; transition: width 0.5s ease;
+    }
+    .bar-fill.winner { background: linear-gradient(90deg, #f59e0b, #fde047); }
+
+    /* ========================================================= */
+    /* VIEW 3: PESERTA VOTING (RINGAN, CEPAT <3 DETIK, ANIMATIF)  */
+    /* ========================================================= */
+    #view-voter {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.22), transparent 55%),
+        #070b14;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 16px 32px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    .voter-shell {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin: auto 0;
+      animation: fadeUpFast 0.28s ease-out;
+    }
+    @keyframes fadeUpFast {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .voter-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      padding: 4px 0;
+    }
+    .voter-header img {
+      height: 32px;
+      max-width: 90px;
+      object-fit: contain;
+    }
+    .voter-header h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #f1f5f9;
+    }
+
+    /* Mode Switcher Tabs (Hanya tampil jika Menu Classic dibuka oleh Admin) */
+    .voter-mode-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .voter-nav-btn {
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .voter-nav-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    /* Kartu Verifikasi Desain yang Di-scan (Pratinjau Kecil & Ringan) */
+    .voter-card {
+      background: rgba(18, 24, 39, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .voter-quota-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(99, 102, 241, 0.16);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+    .voter-quota-pill.done {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    /* Pratinjau Kecil untuk Konfirmasi Pilihan */
+    .voter-preview-frame {
+      width: 100%;
+      max-width: 260px;
+      height: 185px;
+      background: #070b14;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .voter-preview-frame img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+      transition: transform 0.3s ease;
+    }
+    .voter-design-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(7, 11, 20, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .voter-design-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+    .voter-confirm-hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: -6px;
+    }
+
+    /* Tombol Vote Interaktif dengan Animasi Memukau */
+    .btn-vote-hero {
+      position: relative;
+      width: 100%;
+      padding: 16px 22px;
+      border-radius: 16px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 45%, #0ea5e9 100%);
+      background-size: 200% 200%;
+      box-shadow:
+        0 10px 28px rgba(99, 102, 241, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      animation: gradientFlow 3.5s ease infinite, softPulse 2.4s infinite;
+    }
+    .btn-vote-hero::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 40%;
+      height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.38), transparent);
+      transform: rotate(25deg);
+      animation: shimmerSweep 2.8s infinite;
+    }
+    .btn-vote-hero:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    .btn-vote-hero.voted-state {
+      background: linear-gradient(135deg, #059669, #10b981);
+      box-shadow: 0 10px 26px rgba(16, 185, 129, 0.42);
+      animation: none;
+    }
+    .btn-vote-hero.voted-state::after {
+      display: none;
+    }
+
+    @keyframes gradientFlow {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    @keyframes softPulse {
+      0%, 100% { box-shadow: 0 10px 28px rgba(99, 102, 241, 0.48); }
+      50% { box-shadow: 0 14px 36px rgba(14, 165, 233, 0.65); }
+    }
+    @keyframes shimmerSweep {
+      0% { left: -60%; }
+      55%, 100% { left: 130%; }
+    }
+
+    /* Tombol Ganti Vote (Buka Kamera Scan Ulang) */
+    .btn-change-vote {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-change-vote:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Animasi Sukses Setelah Vote */
+    .vote-success-banner {
+      width: 100%;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      animation: popSuccess 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .success-check-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--success);
+      color: #052e16;
+      font-size: 1.5rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.55);
+    }
+    @keyframes popSuccess {
+      from { opacity: 0; transform: scale(0.82); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Menu Classic di HP Peserta */
+    .classic-grid-mobile {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+    .classic-item {
+      background: rgba(18, 24, 39, 0.92);
+      border: 2px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .classic-item.selected {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.14);
+      transform: translateY(-2px);
+    }
+    .classic-item.already-voted {
+      border-color: var(--success);
+    }
+    .classic-item .img-box {
+      width: 100%;
+      height: 120px;
+      background: #070b14;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .classic-item .img-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .classic-item .c-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Modal Kamera QR Scanner (Untuk Ganti Vote) */
+    .scanner-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(5, 8, 17, 0.95);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 16px;
+    }
+    .scanner-box-wrap {
+      width: 100%;
+      max-width: 340px;
+      background: #000;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 2px solid rgba(99, 102, 241, 0.6);
+      box-shadow: 0 0 36px rgba(99, 102, 241, 0.35);
+      position: relative;
+    }
+    #qr-reader {
+      width: 100%;
+    }
+    #qr-reader video {
+      object-fit: cover !important;
+      border-radius: 18px;
+    }
+
+    /* Skeleton Loader Cepat (<3 detik) */
+    .skeleton-pulse {
+      background: linear-gradient(90deg, #131a2a 25%, #1e293b 50%, #131a2a 75%);
+      background-size: 200% 100%;
+      animation: skelLoad 1.2s infinite;
+      border-radius: 12px;
+    }
+    @keyframes skelLoad {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-container"></div>
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: LAYAR BESAR (GALLERY / BIG SCREEN DISPLAY)        -->
+  <!-- ========================================================= -->
+  <section id="view-screen" class="hidden">
+    <header class="stage-header">
+      <div class="stage-brand">
+        <img id="screen-logo" class="stage-logo hidden" alt="Logo" />
+        <h1 id="screen-title" class="stage-title">Memuat Voting...</h1>
+      </div>
+      <div class="stage-header-right">
+        <div id="screen-live-pill" class="stage-live-pill hidden">
+          <span id="screen-live-dot" class="live-dot"></span>
+          <span id="screen-total-label">0</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="stage-body">
+      <div id="stage-grid" class="stage-grid">
+        <div class="stage-empty">
+          <p>Menyiapkan tampilan desain...</p>
+        </div>
+      </div>
+
+      <aside id="stage-classic-dock" class="stage-classic-dock hidden">
+        <div id="stage-classic-qr" class="stage-classic-qr"></div>
+        <strong style="font-size:1rem; letter-spacing:0.03em;">SCAN UNTUK VOTE</strong>
+      </aside>
+    </div>
+
+    <div class="stage-corner-tools">
+      <button id="btn-fullscreen" class="corner-btn" title="Layar Penuh (Fullscreen)">⛶</button>
+      <a href="?mode=admin" class="corner-btn" title="Buka Panel Admin">⚙</a>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 2: WEB ADMIN                                         -->
+  <!-- ========================================================= -->
+  <section id="view-admin" class="hidden">
+    <div id="admin-login-screen" class="admin-login-wrap">
+      <div class="login-card">
+        <h1>Panel Admin Voting</h1>
+        <p>Masukkan PIN Admin untuk mengelola desain, aturan voting, dan QR Code.</p>
+        <div class="form-group">
+          <input type="password" id="input-admin-pin" placeholder="PIN Admin (Default: 123456)" autocomplete="off" />
+        </div>
+        <button id="btn-login-admin" class="btn btn-primary" style="width:100%;">Masuk Dashboard</button>
+      </div>
+    </div>
+
+    <div id="admin-dashboard" class="admin-shell hidden">
+      <header class="admin-topbar">
+        <div class="admin-brand">
+          <img id="admin-header-logo" class="hidden" alt="Logo" />
+          <div>
+            <h1 id="admin-header-title">Dashboard Admin Voting</h1>
+            <small id="admin-session-badge">Sesi Aktif: -</small>
+          </div>
+        </div>
+        <div class="admin-actions">
+          <button class="btn btn-ghost btn-sm" onclick="refreshAdminData()">Refresh Data</button>
+          <a id="btn-open-screen" href="./" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none;">Buka Layar Besar</a>
+          <button class="btn btn-danger btn-sm" onclick="logoutAdmin()">Keluar</button>
+        </div>
+      </header>
+
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="tab-designs">1. Desain & Logo</button>
+        <button class="tab-btn" data-tab="tab-settings">2. Aturan Voting</button>
+        <button class="tab-btn" data-tab="tab-qr">3. Generator QR Code</button>
+        <button class="tab-btn" data-tab="tab-results">4. Hasil Realtime</button>
+      </nav>
+
+      <!-- TAB 1: DESAIN & LOGO -->
+      <div id="tab-designs" class="tab-pane">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Logo & Judul Layar Besar</div>
+            <div class="form-group">
+              <label class="field-label">Judul Voting</label>
+              <input type="text" id="cfg-title" placeholder="Contoh: VOTING DESAIN SERAGAM 2026" />
+            </div>
+            <div class="form-group">
+              <label class="field-label">Upload Logo (PNG transparan disarankan, tanpa kompresi)</label>
+              <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                <img id="preview-logo" src="" alt="Preview Logo" class="hidden"
+                  style="height:56px; max-width:140px; object-fit:contain; background:#090d16; padding:6px; border-radius:10px; border:1px solid var(--border);" />
+                <input type="file" id="input-logo-file" accept="image/*" style="max-width:260px;" />
+                <button id="btn-upload-logo" class="btn btn-ghost btn-sm">Upload Logo</button>
+              </div>
+            </div>
+            <button id="btn-save-title" class="btn btn-primary btn-sm">Simpan Judul</button>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Upload Gambar Desain (Resolusi Asli)</span>
+              <span class="badge">Tanpa Kompresi</span>
+            </div>
+            <div class="form-group">
+              <label class="field-label">Pilih 1 atau banyak file desain sekaligus (PNG / JPG / WebP)</label>
+              <div class="upload-box" id="dropzone-designs">
+                <strong style="display:block; margin-bottom:4px;">Klik untuk memilih gambar desain</strong>
+                <span style="font-size:0.82rem; color:var(--muted);">
+                  Anda bisa memilih beberapa desain sekaligus. File asli diupload utuh ke Google Drive.
+                </span>
+                <input type="file" id="input-design-files" accept="image/*" multiple class="hidden" />
+              </div>
+            </div>
+            <div id="upload-queue" class="upload-queue"></div>
+            <div id="upload-queue-actions" class="hidden" style="margin-top:16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <button id="btn-start-upload" class="btn btn-success">Upload Semua Desain ke Server</button>
+              <button id="btn-clear-queue" class="btn btn-ghost btn-sm">Batal</button>
+              <span id="upload-progress-text" style="font-size:0.85rem; color:var(--muted);"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Daftar Desain Aktif (<span id="design-count">0</span>)</span>
+          </div>
+          <div id="admin-designs-list" class="designs-admin-grid">
+            <p style="color:var(--muted);">Memuat daftar desain...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: ATURAN VOTING -->
+      <div id="tab-settings" class="tab-pane hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Mode & Tata Letak Layar</div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Buka Sesi Voting</strong>
+                <span>Matikan jika waktu voting sudah selesai agar tidak ada suara masuk lagi.</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="cfg-voting-open" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Tampilkan Hasil Langsung (Live)</strong>
+                <span>Jika mati, skor disembunyikan di Layar Besar sampai Anda mengaktifkannya nanti.</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="cfg-show-live" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Buka Menu Classic di HP Peserta</strong>
+                <span>Jika aktif, peserta bisa melihat galeri semua desain di HP-nya. Jika dikunci, peserta hanya bisa vote lewat scan QR.</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="cfg-allow-classic" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="form-group" style="margin-top:14px;">
+              <label class="field-label">Posisi Kotak Barcode & Hasil di Layar Besar</label>
+              <select id="cfg-widget-position">
+                <option value="bottom">Di Bawah Desain (Default)</option>
+                <option value="top">Di Atas Desain</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label">Mode Voting Utama di Layar Besar</label>
+              <select id="cfg-voting-mode">
+                <option value="interactive">Interaktif (Tiap gambar di layar besar punya QR masing-masing)</option>
+                <option value="classic">Classic (1 QR utama menuju pilihan semua gambar di HP peserta)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Aturan Kuota & Keamanan</div>
+
+            <div class="form-group">
+              <label class="field-label">Maksimal Voting per Peserta (Tanpa Login)</label>
+              <input type="number" id="cfg-max-votes" min="1" max="50" value="1" />
+              <small style="color:var(--muted); font-size:0.78rem; display:block; margin-top:4px;">
+                Isi 1 agar 1 perangkat hanya bisa vote 1 kali. Isi >1 jika peserta boleh memilih beberapa kali.
+              </small>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Boleh Vote Desain yang Sama Berulang?</strong>
+                <span>Berlaku jika kuota > 1. Matikan agar peserta wajib memilih desain yang berbeda-beda.</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="cfg-allow-same" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="form-group" style="margin-top:14px;">
+              <label class="field-label">Ganti PIN Admin (Kosongkan jika tidak ingin mengubah)</label>
+              <input type="password" id="cfg-new-pin" placeholder="PIN baru..." autocomplete="new-password" />
+            </div>
+
+            <button id="btn-save-settings" class="btn btn-primary" style="width:100%; margin-top:6px;">
+              Simpan Semua Pengaturan
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: GENERATOR QR CODE -->
+      <div id="tab-qr" class="tab-pane hidden">
+        <div class="card">
+          <div class="card-title">Base URL Web Voting</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="qr-base-url" placeholder="https://namaproject.vercel.app/" style="flex:1; min-width:250px;" />
+            <button id="btn-regenerate-qr" class="btn btn-primary btn-sm">Update QR Code</button>
+          </div>
+          <small style="color:var(--muted); font-size:0.8rem; display:block; margin-top:8px;">
+            Saat sudah di-deploy ke Vercel, kolom ini otomatis terisi domain Vercel Anda. QR Code ini langsung membuka browser HP peserta tanpa perlu aplikasi tambahan.
+          </small>
+        </div>
+
+        <div id="admin-qr-grid" class="qr-grid"></div>
+      </div>
+
+      <!-- TAB 4: HASIL REALTIME -->
+      <div id="tab-results" class="tab-pane hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>Perolehan Suara Sementara (Total: <span id="admin-total-votes">0</span> suara)</span>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-ghost btn-sm" onclick="refreshAdminData()">Refresh</button>
+              <button id="btn-reset-votes" class="btn btn-danger btn-sm">Reset Sesi (Skor jadi 0)</button>
+            </div>
+          </div>
+          <div id="admin-results-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 3: PESERTA VOTING (TAHAP 4 - LENGKAP)                -->
+  <!-- ========================================================= -->
+  <section id="view-voter" class="hidden">
+    <div class="voter-shell">
+      <header class="voter-header">
+        <img id="voter-logo" class="hidden" alt="Logo" />
+        <h1 id="voter-event-title">VOTING DESAIN</h1>
+      </header>
+
+      <!-- Navigasi Mode (Muncul otomatis hanya jika Menu Classic dibuka oleh Admin) -->
+      <div id="voter-mode-nav" class="voter-mode-nav hidden">
+        <button id="nav-tab-scan" class="voter-nav-btn active" onclick="switchVoterTab('single')">Pilihan Scan QR</button>
+        <button id="nav-tab-classic" class="voter-nav-btn" onclick="switchVoterTab('classic')">Semua Desain</button>
+      </div>
+
+      <!-- Loading Skeleton Super Cepat -->
+      <div id="voter-loading" class="voter-card">
+        <div class="skeleton-pulse" style="width:130px; height:24px;"></div>
+        <div class="skeleton-pulse" style="width:220px; height:165px;"></div>
+        <div class="skeleton-pulse" style="width:180px; height:26px;"></div>
+        <div class="skeleton-pulse" style="width:100%; height:52px; border-radius:16px;"></div>
+      </div>
+
+      <!-- PANE A: Tampilan Konfirmasi Desain Hasil Scan QR -->
+      <div id="voter-pane-single" class="voter-card hidden">
+        <div id="voter-quota-badge" class="voter-quota-pill">Memeriksa hak suara...</div>
+
+        <div class="voter-preview-frame">
+          <span id="voter-design-num" class="voter-design-tag">#1</span>
+          <img id="voter-design-img" src="" alt="Preview Desain" />
+        </div>
+
+        <div>
+          <div id="voter-design-title" class="voter-design-title">Nama Desain</div>
+          <p class="voter-confirm-hint">Pastikan gambar di atas sudah sesuai dengan pilihan Anda</p>
+        </div>
+
+        <!-- Banner Sukses setelah Vote -->
+        <div id="voter-success-box" class="vote-success-banner hidden">
+          <div class="success-check-circle">✓</div>
+          <strong style="font-size:1rem; color:#6ee7b7;">Suara Anda Berhasil Masuk!</strong>
+          <span id="voter-success-sub" style="font-size:0.8rem; color:var(--muted);">Terima kasih telah berpartisipasi.</span>
+        </div>
+
+        <!-- Tombol Vote Interaktif -->
+        <button id="btn-submit-vote" class="btn-vote-hero">
+          <span>★</span>
+          <span id="btn-vote-label">VOTE DESAIN INI</span>
+        </button>
+
+        <!-- Tombol Ganti Vote -> Langsung buka kamera scanner QR -->
+        <button id="btn-change-vote" class="btn-change-vote" onclick="openQrScannerModal()">
+          <span>📷</span>
+          <span>Ganti Vote (Scan Barcode Lain)</span>
+        </button>
+      </div>
+
+      <!-- PANE B: Menu Classic (Galeri Semua Desain di HP) -->
+      <div id="voter-pane-classic" class="voter-card hidden">
+        <div id="voter-classic-quota" class="voter-quota-pill">Pilih Desain Favorit Anda</div>
+
+        <div id="voter-classic-locked" class="hidden" style="padding:18px 8px;">
+          <div style="font-size:2rem; margin-bottom:8px;">🔒</div>
+          <strong style="display:block; margin-bottom:6px;">Menu Classic Dikunci Panitia</strong>
+          <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
+            Silakan arahkan kamera HP Anda ke QR Code yang tertera di samping desain pada layar utama.
+          </p>
+          <button class="btn-vote-hero" onclick="openQrScannerModal()">
+            <span>📷</span>
+            <span>Buka Kamera Scan QR</span>
+          </button>
+        </div>
+
+        <div id="voter-classic-body" style="width:100%; display:flex; flex-direction:column; gap:14px;">
+          <div id="voter-classic-grid" class="classic-grid-mobile"></div>
+          <button id="btn-classic-vote" class="btn-vote-hero" disabled>
+            <span>★</span>
+            <span id="btn-classic-vote-label">PILIH DESAIN DI ATAS</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Kamera QR Scanner (Saat klik Ganti Vote) -->
+    <div id="scanner-modal" class="scanner-modal hidden">
+      <div style="text-align:center;">
+        <h2 style="font-size:1.15rem; margin-bottom:4px;">Scan Barcode Desain Lain</h2>
+        <p style="font-size:0.82rem; color:var(--muted);">Arahkan kamera ke QR Code desain pilihan Anda di layar besar</p>
+      </div>
+      <div class="scanner-box-wrap">
+        <div id="qr-reader"></div>
+      </div>
+      <p id="scanner-status-text" style="font-size:0.82rem; color:var(--muted); text-align:center; max-width:320px;"></p>
+      <button class="btn btn-ghost" onclick="closeQrScannerModal()">Batal & Kembali</button>
+    </div>
+  </section>
+
+  <script>
+    /* ================= KONFIGURASI UTAMA ================= */
+    const API_URL = "https://script.google.com/macros/s/AKfycbxpGUQlumvxVHQB80agifcLBkecrEq-29L3GWjdn6SxKOtrj1ieV5gPctA7pe0WNzwR4A/exec";
+
+    const AppState = {
+      pin: sessionStorage.getItem("voting_admin_pin") || "",
+      data: null,
+      uploadQueue: [],
+      resultsTimer: null,
+      screen: {
+        layoutSignature: "",
+        cardRefs: {},
+        prevVotes: {},
+        pollTimer: null,
+        syncTimer: null,
+        isPolling: false
+      },
+      voter: {
+        token: "",
+        fingerprint: "",
+        selectedDesignId: "",
+        classicSelectedId: "",
+        myVotes: [],
+        config: null,
+        designs: [],
+        scannerInstance: null,
+        isSubmitting: false
+      }
+    };
+
+    /* ================= HELPER UMUM ================= */
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      el.className = "toast " + type;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    function getDriveImgUrl(fileId, size = "thumb") {
+      if (!fileId) return "";
+      if (size === "full") return `https://lh3.googleusercontent.com/d/${fileId}=s0`;
+      return `https://lh3.googleusercontent.com/d/${fileId}=w480`;
+    }
+
+    function attachImgFallback(imgEl, fileId) {
+      imgEl.onerror = function () {
+        if (!this.dataset.triedFallback) {
+          this.dataset.triedFallback = "1";
+          this.src = `https://drive.google.com/thumbnail?id=${fileId}&sz=w1600`;
+        }
+      };
+    }
+
+    async function apiGet(paramsObj) {
+      const qs = new URLSearchParams(paramsObj).toString();
+      const res = await fetch(`${API_URL}?${qs}`, { method: "GET" });
+      return res.json();
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function getCleanBaseUrl() {
+      const inputVal = (document.getElementById("qr-base-url")?.value || "").trim();
+      if (inputVal && !document.getElementById("view-admin").classList.contains("hidden")) {
+        return inputVal.split("?")[0].split("#")[0];
+      }
+      return window.location.href.split("?")[0].split("#")[0];
+    }
+
+    /* ================= ROUTING 3 TAMPILAN ================= */
+    function initRouter() {
+      const params = new URLSearchParams(window.location.search);
+      const mode = params.get("mode");
+      const voteDesignId = params.get("v");
+
+      if (mode === "admin" || window.location.hash === "#admin") {
+        document.getElementById("view-admin").classList.remove("hidden");
+        initAdminModule();
+      } else if (voteDesignId || mode === "classic" || mode === "vote") {
+        document.getElementById("view-voter").classList.remove("hidden");
+        initVoterModule(voteDesignId, mode);
+      } else {
+        document.getElementById("view-screen").classList.remove("hidden");
+        initBigScreenModule();
+      }
+    }
+
+    /* ========================================================= */
+    /* MODUL 1: LAYAR BESAR                                      */
+    /* ========================================================= */
+    async function initBigScreenModule() {
+      const btnFs = document.getElementById("btn-fullscreen");
+      btnFs.addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      await syncBigScreenFull();
+
+      AppState.screen.pollTimer = setInterval(pollBigScreenVotes, 2500);
+      AppState.screen.syncTimer = setInterval(syncBigScreenFull, 15000);
+    }
+
+    async function syncBigScreenFull() {
+      try {
+        const resp = await apiGet({ action: "getState" });
+        if (resp.status !== "ok") return;
+        AppState.data = resp.data;
+
+        const { config, designs } = resp.data;
+        const signature = JSON.stringify({
+          title: config.title,
+          logo: config.logo_file_id,
+          mode: config.voting_mode,
+          designs: designs.map(d => [d.design_id, d.file_id, d.title])
+        });
+
+        applyBigScreenFlags(config);
+
+        if (signature !== AppState.screen.layoutSignature) {
+          AppState.screen.layoutSignature = signature;
+          renderBigScreenStage(config, designs);
+        }
+
+        updateBigScreenVotes(resp.data.votes || {}, resp.data.totalVotes || 0, config);
+      } catch (err) {
+        console.warn("Gagal sinkronisasi Layar Besar:", err);
+      }
+    }
+
+    async function pollBigScreenVotes() {
+      if (AppState.screen.isPolling || !AppState.data) return;
+      AppState.screen.isPolling = true;
+      try {
+        const resp = await apiGet({ action: "getVotesOnly" });
+        if (resp.status === "ok") {
+          const d = resp.data;
+          if (AppState.data.config.session_id !== d.session_id) {
+            AppState.screen.prevVotes = {};
+            AppState.data.config.session_id = d.session_id;
+          }
+          AppState.data.config.show_results_live = d.show_results_live;
+          AppState.data.config.voting_open = d.voting_open;
+          if (d.widget_position) AppState.data.config.widget_position = d.widget_position;
+          if (d.voting_mode && d.voting_mode !== AppState.data.config.voting_mode) {
+            syncBigScreenFull();
+            return;
+          }
+          AppState.data.votes = d.votes;
+          AppState.data.totalVotes = d.totalVotes;
+
+          applyBigScreenFlags(AppState.data.config);
+          updateBigScreenVotes(d.votes || {}, d.totalVotes || 0, AppState.data.config);
+        }
+      } catch (e) {
+      } finally {
+        AppState.screen.isPolling = false;
+      }
+    }
+
+    function applyBigScreenFlags(config) {
+      const screenEl = document.getElementById("view-screen");
+      const isClassic = config.voting_mode === "classic";
+      const showLive = !!config.show_results_live;
+      const isTop = config.widget_position === "top";
+
+      screenEl.classList.toggle("mode-classic", isClassic);
+      screenEl.classList.toggle("results-hidden", !showLive);
+      screenEl.classList.toggle("widget-top", isTop);
+
+      const dot = document.getElementById("screen-live-dot");
+      dot.classList.toggle("closed", !config.voting_open);
+
+      const livePill = document.getElementById("screen-live-pill");
+      livePill.classList.toggle("hidden", !showLive && config.voting_open);
+    }
+
+    function computeOptimalGrid(count) {
+      if (count <= 1) return { cols: 1, rows: 1, dense: false, scroll: false };
+      if (count === 2) return { cols: 2, rows: 1, dense: false, scroll: false };
+      if (count === 3) return { cols: 3, rows: 1, dense: false, scroll: false };
+      if (count === 4) return { cols: 2, rows: 2, dense: false, scroll: false };
+      if (count <= 6) return { cols: 3, rows: 2, dense: false, scroll: false };
+      if (count <= 8) return { cols: 4, rows: 2, dense: true, scroll: false };
+      if (count === 9) return { cols: 3, rows: 3, dense: true, scroll: false };
+      if (count <= 12) return { cols: 4, rows: 3, dense: true, scroll: false };
+      return { cols: 4, rows: 0, dense: true, scroll: true };
+    }
+
+    function renderBigScreenStage(config, designs) {
+      const titleEl = document.getElementById("screen-title");
+      titleEl.textContent = config.title || "VOTING DESAIN";
+      document.title = config.title || "Voting Desain Interaktif";
+
+      const logoEl = document.getElementById("screen-logo");
+      if (config.logo_file_id) {
+        logoEl.src = getDriveImgUrl(config.logo_file_id, "full");
+        logoEl.classList.remove("hidden");
+        attachImgFallback(logoEl, config.logo_file_id);
+      } else {
+        logoEl.classList.add("hidden");
+      }
+
+      const classicDock = document.getElementById("stage-classic-dock");
+      const classicQrBox = document.getElementById("stage-classic-qr");
+      const baseUrl = getCleanBaseUrl();
+
+      if (config.voting_mode === "classic" && designs.length > 0) {
+        classicDock.classList.remove("hidden");
+        classicQrBox.innerHTML = "";
+        new QRCode(classicQrBox, {
+          text: `${baseUrl}?mode=classic`,
+          width: 240,
+          height: 240,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        classicDock.classList.add("hidden");
+      }
+
+      const grid = document.getElementById("stage-grid");
+      grid.innerHTML = "";
+      AppState.screen.cardRefs = {};
+
+      if (!designs.length) {
+        grid.style.gridTemplateColumns = "1fr";
+        grid.style.gridTemplateRows = "1fr";
+        grid.innerHTML = `
+          <div class="stage-empty">
+            <h2 style="color:var(--text);">Belum Ada Desain Diupload</h2>
+            <p>Silakan buka Panel Admin untuk mengupload gambar desain voting.</p>
+            <a href="?mode=admin" class="btn btn-primary" style="text-decoration:none;">Buka Panel Admin</a>
+          </div>
+        `;
+        return;
+      }
+
+      const layout = computeOptimalGrid(designs.length);
+      grid.style.gridTemplateColumns = `repeat(${layout.cols}, minmax(0, 1fr))`;
+      grid.style.gridTemplateRows = layout.rows > 0 ? `repeat(${layout.rows}, minmax(0, 1fr))` : "auto";
+      grid.dataset.density = layout.dense ? "dense" : "normal";
+      grid.classList.toggle("scrollable", layout.scroll);
+
+      designs.forEach((d, idx) => {
+        const card = document.createElement("article");
+        card.className = "stage-card";
+        card.dataset.designId = d.design_id;
+
+        const thumbUrl = getDriveImgUrl(d.file_id, "thumb");
+        const fullUrl = getDriveImgUrl(d.file_id, "full");
+        const voteUrl = `${baseUrl}?v=${encodeURIComponent(d.design_id)}`;
+
+        card.innerHTML = `
+          <div class="stage-ambient" style="background-image:url('${thumbUrl}')"></div>
+          <div class="stage-art">
+            <span class="stage-num-chip">#${idx + 1}</span>
+            <div class="winner-star" title="Suara Terbanyak">★</div>
+            <img src="${fullUrl}" alt="${d.title}" />
+          </div>
+          <div class="stage-bottom-dock">
+            <div class="stage-widget">
+              <div class="stage-qr-wrap">
+                <div class="stage-qr-box"></div>
+              </div>
+              <div class="stage-score">
+                <div class="score-row">
+                  <div class="score-number">0</div>
+                  <div class="score-pct">0%</div>
+                </div>
+                <div class="score-bar-track">
+                  <div class="score-bar-fill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const imgEl = card.querySelector(".stage-art img");
+        attachImgFallback(imgEl, d.file_id);
+
+        const qrBox = card.querySelector(".stage-qr-box");
+        new QRCode(qrBox, {
+          text: voteUrl,
+          width: 220,
+          height: 220,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+
+        grid.appendChild(card);
+
+        AppState.screen.cardRefs[d.design_id] = {
+          card,
+          scoreWrap: card.querySelector(".stage-score"),
+          numEl: card.querySelector(".score-number"),
+          pctEl: card.querySelector(".score-pct"),
+          barEl: card.querySelector(".score-bar-fill")
+        };
+      });
+    }
+
+    function updateBigScreenVotes(votes, totalVotes, config) {
+      const showLive = !!config.show_results_live;
+      const totalLabel = document.getElementById("screen-total-label");
+
+      if (!config.voting_open) {
+        totalLabel.textContent = showLive ? `SELESAI • ${totalVotes}` : "VOTING DITUTUP";
+      } else {
+        totalLabel.textContent = `${totalVotes} SUARA`;
+      }
+
+      const designIds = Object.keys(AppState.screen.cardRefs);
+      if (!designIds.length) return;
+
+      const maxVotes = Math.max(0, ...designIds.map(id => votes[id] || 0));
+
+      designIds.forEach(id => {
+        const ref = AppState.screen.cardRefs[id];
+        const count = votes[id] || 0;
+        const prev = AppState.screen.prevVotes[id];
+        const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+        const isWinner = showLive && maxVotes > 0 && count === maxVotes;
+
+        ref.card.classList.toggle("is-winner", isWinner);
+        ref.numEl.textContent = count;
+        ref.pctEl.textContent = `${pct}%`;
+        ref.barEl.style.width = `${pct}%`;
+
+        if (showLive && prev !== undefined && count > prev) {
+          const diff = count - prev;
+          ref.numEl.classList.remove("vote-bump");
+          void ref.numEl.offsetWidth;
+          ref.numEl.classList.add("vote-bump");
+
+          const burst = document.createElement("span");
+          burst.className = "plus-one-burst";
+          burst.textContent = `+${diff}`;
+          ref.scoreWrap.appendChild(burst);
+          setTimeout(() => burst.remove(), 1000);
+        }
+
+        AppState.screen.prevVotes[id] = count;
+      });
+    }
+
+    /* ========================================================= */
+    /* MODUL 2: WEB ADMIN                                        */
+    /* ========================================================= */
+    function initAdminModule() {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-pane").forEach(p => p.classList.add("hidden"));
+          btn.classList.add("active");
+          document.getElementById(btn.dataset.tab).classList.remove("hidden");
+          if (btn.dataset.tab === "tab-qr") renderAdminQRCodes();
+        });
+      });
+
+      const currentCleanUrl = window.location.href.split("?")[0].split("#")[0];
+      document.getElementById("qr-base-url").value = currentCleanUrl;
+
+      const btnLogin = document.getElementById("btn-login-admin");
+      const pinInput = document.getElementById("input-admin-pin");
+      const doLogin = async () => {
+        const pin = pinInput.value.trim();
+        if (!pin) return showToast("Masukkan PIN terlebih dahulu", "error");
+        btnLogin.disabled = true;
+        btnLogin.textContent = "Memeriksa...";
+        try {
+          const resp = await apiPost({ action: "verifyAdmin", pin });
+          if (resp.status === "ok") {
+            AppState.pin = pin;
+            sessionStorage.setItem("voting_admin_pin", pin);
+            enterAdminDashboard();
+          } else {
+            showToast(resp.message || "PIN Salah", "error");
+          }
+        } catch (err) {
+          showToast("Gagal terhubung ke Apps Script: " + err.message, "error");
+        } finally {
+          btnLogin.disabled = false;
+          btnLogin.textContent = "Masuk Dashboard";
+        }
+      };
+
+      btnLogin.addEventListener("click", doLogin);
+      pinInput.addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+
+      document.getElementById("btn-upload-logo").addEventListener("click", handleUploadLogo);
+      document.getElementById("btn-save-title").addEventListener("click", () => saveAdminSettings(true));
+      document.getElementById("btn-save-settings").addEventListener("click", () => saveAdminSettings(false));
+
+      const dropzone = document.getElementById("dropzone-designs");
+      const fileInput = document.getElementById("input-design-files");
+      dropzone.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", handleSelectDesignFiles);
+      document.getElementById("btn-clear-queue").addEventListener("click", clearUploadQueue);
+      document.getElementById("btn-start-upload").addEventListener("click", processUploadQueue);
+
+      document.getElementById("btn-regenerate-qr").addEventListener("click", renderAdminQRCodes);
+      document.getElementById("btn-reset-votes").addEventListener("click", handleResetSession);
+
+      if (AppState.pin) {
+        enterAdminDashboard();
+      }
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem("voting_admin_pin");
+      AppState.pin = "";
+      if (AppState.resultsTimer) clearInterval(AppState.resultsTimer);
+      document.getElementById("admin-dashboard").classList.add("hidden");
+      document.getElementById("admin-login-screen").classList.remove("hidden");
+    }
+
+    async function enterAdminDashboard() {
+      document.getElementById("admin-login-screen").classList.add("hidden");
+      document.getElementById("admin-dashboard").classList.remove("hidden");
+      await refreshAdminData();
+
+      if (AppState.resultsTimer) clearInterval(AppState.resultsTimer);
+      AppState.resultsTimer = setInterval(pollAdminVotes, 5000);
+    }
+
+    async function refreshAdminData() {
+      try {
+        const resp = await apiGet({ action: "getState" });
+        if (resp.status !== "ok") throw new Error(resp.message);
+        AppState.data = resp.data;
+        populateAdminUI();
+      } catch (err) {
+        showToast("Gagal memuat data: " + err.message, "error");
+      }
+    }
+
+    async function pollAdminVotes() {
+      if (!AppState.data) return;
+      try {
+        const resp = await apiGet({ action: "getVotesOnly" });
+        if (resp.status === "ok") {
+          AppState.data.votes = resp.data.votes;
+          AppState.data.totalVotes = resp.data.totalVotes;
+          renderAdminResults();
+        }
+      } catch (e) {}
+    }
+
+    function populateAdminUI() {
+      const { config, designs } = AppState.data;
+
+      document.getElementById("admin-header-title").textContent = config.title || "Dashboard Admin Voting";
+      document.getElementById("admin-session-badge").textContent = `Sesi Aktif: ${config.session_id} • ${config.voting_open ? "BUKA" : "DITUTUP"}`;
+
+      const headerLogo = document.getElementById("admin-header-logo");
+      const previewLogo = document.getElementById("preview-logo");
+      if (config.logo_file_id) {
+        const logoUrl = getDriveImgUrl(config.logo_file_id, "thumb");
+        headerLogo.src = logoUrl;
+        headerLogo.classList.remove("hidden");
+        attachImgFallback(headerLogo, config.logo_file_id);
+
+        previewLogo.src = logoUrl;
+        previewLogo.classList.remove("hidden");
+        attachImgFallback(previewLogo, config.logo_file_id);
+      }
+
+      document.getElementById("cfg-title").value = config.title || "";
+      document.getElementById("cfg-voting-open").checked = !!config.voting_open;
+      document.getElementById("cfg-show-live").checked = !!config.show_results_live;
+      document.getElementById("cfg-allow-classic").checked = !!config.allow_classic_menu;
+      document.getElementById("cfg-widget-position").value = config.widget_position || "bottom";
+      document.getElementById("cfg-voting-mode").value = config.voting_mode || "interactive";
+      document.getElementById("cfg-max-votes").value = config.max_votes_per_user || 1;
+      document.getElementById("cfg-allow-same").checked = !!config.allow_same_design;
+
+      renderAdminDesignsList(designs);
+      renderAdminResults();
+      renderAdminQRCodes();
+    }
+
+    function renderAdminDesignsList(designs) {
+      document.getElementById("design-count").textContent = designs.length;
+      const container = document.getElementById("admin-designs-list");
+      container.innerHTML = "";
+
+      if (!designs.length) {
+        container.innerHTML = `<p style="color:var(--muted);">Belum ada desain yang diupload. Silakan pilih file gambar di atas.</p>`;
+        return;
+      }
+
+      designs.forEach((d, idx) => {
+        const votesCount = (AppState.data.votes && AppState.data.votes[d.design_id]) || 0;
+        const card = document.createElement("div");
+        card.className = "design-admin-card";
+        card.innerHTML = `
+          <div class="thumb">
+            <img src="${getDriveImgUrl(d.file_id, "thumb")}" alt="${d.title}" loading="lazy" />
+          </div>
+          <div class="body">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="badge">#${idx + 1} • ${d.design_id}</span>
+              <span class="badge gold">${votesCount} suara</span>
+            </div>
+            <div class="title">${d.title}</div>
+            <div style="display:flex; gap:8px; margin-top:auto; padding-top:6px;">
+              <a href="${getDriveImgUrl(d.file_id, "full")}" target="_blank" class="btn btn-ghost btn-sm" style="flex:1; text-decoration:none;">Lihat Asli</a>
+              <button class="btn btn-danger btn-sm" onclick="deleteDesign('${d.design_id}', '${d.title.replace(/'/g, "\\'")}')">Hapus</button>
+            </div>
+          </div>
+        `;
+        attachImgFallback(card.querySelector("img"), d.file_id);
+        container.appendChild(card);
+      });
+    }
+
+    async function handleUploadLogo() {
+      const file = document.getElementById("input-logo-file").files[0];
+      if (!file) return showToast("Pilih file logo terlebih dahulu", "error");
+
+      const btn = document.getElementById("btn-upload-logo");
+      btn.disabled = true;
+      btn.textContent = "Mengupload...";
+      try {
+        const base64 = await fileToBase64(file);
+        const resp = await apiPost({
+          action: "uploadImage",
+          pin: AppState.pin,
+          uploadType: "logo",
+          base64,
+          mimeType: file.type || "image/png",
+          fileName: "logo_" + file.name
+        });
+        if (resp.status !== "ok") throw new Error(resp.message);
+        showToast("Logo berhasil diupload!", "success");
+        await refreshAdminData();
+      } catch (err) {
+        showToast("Gagal upload logo: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Upload Logo";
+      }
+    }
+
+    function handleSelectDesignFiles(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      const existingCount = (AppState.data?.designs?.length || 0) + AppState.uploadQueue.length;
+      files.forEach((file, i) => {
+        const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ");
+        AppState.uploadQueue.push({
+          file,
+          title: cleanName || `Desain ${existingCount + i + 1}`,
+          previewUrl: URL.createObjectURL(file)
+        });
+      });
+
+      e.target.value = "";
+      renderUploadQueue();
+    }
+
+    function renderUploadQueue() {
+      const wrap = document.getElementById("upload-queue");
+      const actions = document.getElementById("upload-queue-actions");
+      wrap.innerHTML = "";
+
+      if (!AppState.uploadQueue.length) {
+        actions.classList.add("hidden");
+        return;
+      }
+
+      actions.classList.remove("hidden");
+      AppState.uploadQueue.forEach((item, idx) => {
+        const sizeMB = (item.file.size / (1024 * 1024)).toFixed(2);
+        const div = document.createElement("div");
+        div.className = "queue-item";
+        div.innerHTML = `
+          <img src="${item.previewUrl}" alt="preview" />
+          <input type="text" value="${item.title}" oninput="AppState.uploadQueue[${idx}].title = this.value" placeholder="Nama desain" />
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="file-meta">${sizeMB} MB (Asli)</span>
+            <button class="btn btn-danger btn-sm" style="padding:4px 8px;" onclick="removeQueueItem(${idx})">×</button>
+          </div>
+        `;
+        wrap.appendChild(div);
+      });
+    }
+
+    function removeQueueItem(idx) {
+      URL.revokeObjectURL(AppState.uploadQueue[idx].previewUrl);
+      AppState.uploadQueue.splice(idx, 1);
+      renderUploadQueue();
+    }
+
+    function clearUploadQueue() {
+      AppState.uploadQueue.forEach(item => URL.revokeObjectURL(item.previewUrl));
+      AppState.uploadQueue = [];
+      renderUploadQueue();
+    }
+
+    async function processUploadQueue() {
+      if (!AppState.uploadQueue.length) return;
+      const btn = document.getElementById("btn-start-upload");
+      const progressText = document.getElementById("upload-progress-text");
+      btn.disabled = true;
+
+      let successCount = 0;
+      const total = AppState.uploadQueue.length;
+
+      for (let i = 0; i < total; i++) {
+        const item = AppState.uploadQueue[i];
+        progressText.textContent = `Mengupload ${i + 1}/${total}: ${item.title}...`;
+        try {
+          const base64 = await fileToBase64(item.file);
+          const resp = await apiPost({
+            action: "uploadImage",
+            pin: AppState.pin,
+            uploadType: "design",
+            title: item.title.trim() || `Desain ${i + 1}`,
+            base64,
+            mimeType: item.file.type || "image/png",
+            fileName: item.file.name
+          });
+          if (resp.status !== "ok") throw new Error(resp.message);
+          successCount++;
+        } catch (err) {
+          showToast(`Gagal upload ${item.title}: ${err.message}`, "error");
+        }
+      }
+
+      progressText.textContent = "";
+      btn.disabled = false;
+      clearUploadQueue();
+      showToast(`${successCount} dari ${total} desain berhasil diupload tanpa kompresi!`, "success");
+      await refreshAdminData();
+    }
+
+    async function deleteDesign(designId, title) {
+      if (!confirm(`Hapus desain "${title}" dari daftar voting?`)) return;
+      try {
+        const resp = await apiPost({ action: "deleteDesign", pin: AppState.pin, design_id: designId });
+        if (resp.status !== "ok") throw new Error(resp.message);
+        showToast("Desain dihapus", "success");
+        await refreshAdminData();
+      } catch (err) {
+        showToast("Gagal menghapus: " + err.message, "error");
+      }
+    }
+
+    async function saveAdminSettings(titleOnly = false) {
+      const btn = document.getElementById(titleOnly ? "btn-save-title" : "btn-save-settings");
+      btn.disabled = true;
+
+      const newPin = document.getElementById("cfg-new-pin").value.trim();
+      const settings = titleOnly
+        ? { title: document.getElementById("cfg-title").value.trim() }
+        : {
+            title: document.getElementById("cfg-title").value.trim(),
+            voting_open: document.getElementById("cfg-voting-open").checked,
+            show_results_live: document.getElementById("cfg-show-live").checked,
+            allow_classic_menu: document.getElementById("cfg-allow-classic").checked,
+            widget_position: document.getElementById("cfg-widget-position").value,
+            voting_mode: document.getElementById("cfg-voting-mode").value,
+            max_votes_per_user: Math.max(1, parseInt(document.getElementById("cfg-max-votes").value || "1", 10)),
+            allow_same_design: document.getElementById("cfg-allow-same").checked
+          };
+
+      if (!titleOnly && newPin) {
+        settings.admin_pin = newPin;
+      }
+
+      try {
+        const resp = await apiPost({ action: "saveConfig", pin: AppState.pin, settings });
+        if (resp.status !== "ok") throw new Error(resp.message);
+
+        if (newPin) {
+          AppState.pin = newPin;
+          sessionStorage.setItem("voting_admin_pin", newPin);
+          document.getElementById("cfg-new-pin").value = "";
+        }
+
+        showToast("Pengaturan berhasil disimpan!", "success");
+        await refreshAdminData();
+      } catch (err) {
+        showToast("Gagal menyimpan: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderAdminQRCodes() {
+      const grid = document.getElementById("admin-qr-grid");
+      grid.innerHTML = "";
+      if (!AppState.data) return;
+
+      const baseUrl = getCleanBaseUrl();
+      const designs = AppState.data.designs || [];
+
+      createQRCard(grid, {
+        label: "QR MODE CLASSIC (Semua Desain)",
+        sub: "Scan untuk memilih dari daftar gambar di HP",
+        url: `${baseUrl}?mode=classic`,
+        fileName: "QR_Mode_Classic.png"
+      });
+
+      designs.forEach((d, idx) => {
+        createQRCard(grid, {
+          label: `#${idx + 1} ${d.title}`,
+          sub: `ID: ${d.design_id} (Langsung Vote Desain Ini)`,
+          url: `${baseUrl}?v=${encodeURIComponent(d.design_id)}`,
+          fileName: `QR_${d.design_id}_${d.title.replace(/\s+/g, "_")}.png`
+        });
+      });
+    }
+
+    function createQRCard(container, { label, sub, url, fileName }) {
+      const card = document.createElement("div");
+      card.className = "qr-card";
+      card.innerHTML = `
+        <strong style="font-size:0.95rem;">${label}</strong>
+        <span style="font-size:0.78rem; color:var(--muted);">${sub}</span>
+        <div class="qr-box"></div>
+        <div class="qr-url">${url}</div>
+        <div style="display:flex; gap:8px; width:100%;">
+          <button class="btn btn-primary btn-sm" style="flex:1;">Download PNG</button>
+          <a href="${url}" target="_blank" class="btn btn-ghost btn-sm" style="text-decoration:none;">Tes Link</a>
+        </div>
+      `;
+      container.appendChild(card);
+
+      const qrBox = card.querySelector(".qr-box");
+      new QRCode(qrBox, {
+        text: url,
+        width: 170,
+        height: 170,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      card.querySelector("button").addEventListener("click", () => {
+        const canvas = qrBox.querySelector("canvas");
+        if (!canvas) return;
+        const padded = document.createElement("canvas");
+        const pad = 20;
+        padded.width = canvas.width + pad * 2;
+        padded.height = canvas.height + pad * 2;
+        const ctx = padded.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, padded.width, padded.height);
+        ctx.drawImage(canvas, pad, pad);
+
+        const link = document.createElement("a");
+        link.download = fileName;
+        link.href = padded.toDataURL("image/png");
+        link.click();
+      });
+    }
+
+    function renderAdminResults() {
+      const list = document.getElementById("admin-results-list");
+      const totalEl = document.getElementById("admin-total-votes");
+      if (!AppState.data) return;
+
+      const { designs, votes = {}, totalVotes = 0 } = AppState.data;
+      totalEl.textContent = totalVotes;
+      list.innerHTML = "";
+
+      if (!designs.length) {
+        list.innerHTML = `<p style="color:var(--muted);">Belum ada desain untuk dinilai.</p>`;
+        return;
+      }
+
+      const maxVotes = Math.max(0, ...designs.map(d => votes[d.design_id] || 0));
+      const sorted = [...designs].sort((a, b) => (votes[b.design_id] || 0) - (votes[a.design_id] || 0));
+
+      sorted.forEach(d => {
+        const count = votes[d.design_id] || 0;
+        const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+        const isWinner = maxVotes > 0 && count === maxVotes;
+
+        const row = document.createElement("div");
+        row.className = "result-row";
+        row.innerHTML = `
+          <img src="${getDriveImgUrl(d.file_id, "thumb")}" alt="${d.title}" />
+          <div class="result-info">
+            <div class="result-head">
+              <strong>${isWinner ? "★ " : ""}${d.title}</strong>
+              <span><strong>${count}</strong> suara (${pct}%)</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill ${isWinner ? "winner" : ""}" style="width:${pct}%;"></div>
+            </div>
+          </div>
+        `;
+        attachImgFallback(row.querySelector("img"), d.file_id);
+        list.appendChild(row);
+      });
+    }
+
+    async function handleResetSession() {
+      if (!confirm("Mulai sesi voting baru? Skor akan kembali ke 0 dan semua peserta bisa voting lagi.")) return;
+      try {
+        const resp = await apiPost({ action: "resetVotes", pin: AppState.pin });
+        if (resp.status !== "ok") throw new Error(resp.message);
+        showToast("Sesi baru dimulai! Semua skor kembali ke 0.", "success");
+        await refreshAdminData();
+      } catch (err) {
+        showToast("Gagal mereset sesi: " + err.message, "error");
+      }
+    }
+
+    /* ========================================================= */
+    /* MODUL 3: PESERTA VOTING (TAHAP 4)                         */
+    /* ========================================================= */
+    function getOrCreateVoterToken() {
+      const KEY = "vd_voter_token_v1";
+      let token = "";
+      try { token = localStorage.getItem(KEY) || ""; } catch (e) {}
+      if (!token) {
+        const match = document.cookie.match(/(?:^|; )vd_token=([^;]*)/);
+        if (match) token = decodeURIComponent(match[1]);
+      }
+      if (!token) {
+        token = (crypto.randomUUID ? crypto.randomUUID() : ("VT_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10)));
+      }
+      try { localStorage.setItem(KEY, token); } catch (e) {}
+      document.cookie = `vd_token=${encodeURIComponent(token)}; max-age=31536000; path=/; SameSite=Lax`;
+      return token;
+    }
+
+    function generateDeviceFingerprint() {
+      try {
+        const raw = [
+          navigator.userAgent || "",
+          navigator.language || "",
+          screen.width + "x" + screen.height + "x" + screen.colorDepth,
+          navigator.hardwareConcurrency || "",
+          navigator.platform || "",
+          Intl.DateTimeFormat().resolvedOptions().timeZone || ""
+        ].join("|");
+        let hash = 2166136261;
+        for (let i = 0; i < raw.length; i++) {
+          hash ^= raw.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        return "FP_" + (hash >>> 0).toString(16).padStart(8, "0") + "_" + screen.width + "x" + screen.height;
+      } catch (e) {
+        return "";
+      }
+    }
+
+    async function initVoterModule(initialDesignId, mode) {
+      AppState.voter.token = getOrCreateVoterToken();
+      AppState.voter.fingerprint = generateDeviceFingerprint();
+      AppState.voter.selectedDesignId = initialDesignId || "";
+
+      document.getElementById("btn-submit-vote").addEventListener("click", () => {
+        submitParticipantVote(AppState.voter.selectedDesignId, false);
+      });
+      document.getElementById("btn-classic-vote").addEventListener("click", () => {
+        submitParticipantVote(AppState.voter.classicSelectedId, true);
+      });
+
+      try {
+        const resp = await apiGet({
+          action: "getVoterStatus",
+          token: AppState.voter.token,
+          fp: AppState.voter.fingerprint
+        });
+        if (resp.status !== "ok") throw new Error(resp.message);
+
+        const { config, designs, myVotes } = resp.data;
+        AppState.voter.config = config;
+        AppState.voter.designs = designs || [];
+        AppState.voter.myVotes = myVotes || [];
+
+        // Header Event
+        document.getElementById("voter-event-title").textContent = config.title || "VOTING DESAIN";
+        if (config.logo_file_id) {
+          const vLogo = document.getElementById("voter-logo");
+          vLogo.src = getDriveImgUrl(config.logo_file_id, "thumb");
+          vLogo.classList.remove("hidden");
+          attachImgFallback(vLogo, config.logo_file_id);
+        }
+
+        document.getElementById("voter-loading").classList.add("hidden");
+
+        // Cek apakah Menu Classic dibuka Admin
+        const classicUnlocked = !!config.allow_classic_menu || config.voting_mode === "classic";
+        const navWrap = document.getElementById("voter-mode-nav");
+        if (classicUnlocked && initialDesignId) {
+          navWrap.classList.remove("hidden");
+        } else {
+          navWrap.classList.add("hidden");
+        }
+
+        // Tentukan tab awal
+        if (mode === "classic" || (!initialDesignId && classicUnlocked)) {
+          switchVoterTab("classic");
+        } else if (initialDesignId) {
+          switchVoterTab("single");
+        } else {
+          // Jika dibuka tanpa ?v= dan Menu Classic dikunci, langsung arahkan ke Scanner QR
+          switchVoterTab("classic");
+        }
+      } catch (err) {
+        document.getElementById("voter-loading").innerHTML = `
+          <p style="color:#fca5a5;">Gagal memuat halaman voting. Periksa koneksi internet Anda.</p>
+          <button class="btn btn-primary" onclick="location.reload()">Coba Lagi</button>
+        `;
+      }
+    }
+
+    function switchVoterTab(tabName) {
+      const singlePane = document.getElementById("voter-pane-single");
+      const classicPane = document.getElementById("voter-pane-classic");
+      const btnScan = document.getElementById("nav-tab-scan");
+      const btnClassic = document.getElementById("nav-tab-classic");
+
+      if (tabName === "classic") {
+        singlePane.classList.add("hidden");
+        classicPane.classList.remove("hidden");
+        btnScan?.classList.remove("active");
+        btnClassic?.classList.add("active");
+        renderVoterClassicPane();
+      } else {
+        classicPane.classList.add("hidden");
+        singlePane.classList.remove("hidden");
+        btnClassic?.classList.remove("active");
+        btnScan?.classList.add("active");
+        renderVoterSinglePane();
+      }
+    }
+
+    function renderVoterSinglePane() {
+      const { config, designs, myVotes, selectedDesignId } = AppState.voter;
+      const maxVotes = config.max_votes_per_user || 1;
+      const remaining = Math.max(0, maxVotes - myVotes.length);
+      const allowSame = !!config.allow_same_design;
+
+      const idx = designs.findIndex(d => String(d.design_id) === String(selectedDesignId));
+      const design = idx >= 0 ? designs[idx] : designs[0];
+
+      if (!design) {
+        document.getElementById("voter-design-title").textContent = "Desain tidak ditemukan";
+        document.getElementById("btn-submit-vote").disabled = true;
+        return;
+      }
+
+      AppState.voter.selectedDesignId = design.design_id;
+      document.getElementById("voter-design-num").textContent = `#${idx >= 0 ? idx + 1 : 1}`;
+      document.getElementById("voter-design-title").textContent = design.title;
+
+      const imgEl = document.getElementById("voter-design-img");
+      imgEl.src = getDriveImgUrl(design.file_id, "thumb");
+      attachImgFallback(imgEl, design.file_id);
+
+      const quotaBadge = document.getElementById("voter-quota-badge");
+      const btnVote = document.getElementById("btn-submit-vote");
+      const btnLabel = document.getElementById("btn-vote-label");
+      const alreadyVotedThis = myVotes.includes(design.design_id);
+
+      if (!config.voting_open) {
+        quotaBadge.textContent = "Sesi Voting Ditutup";
+        quotaBadge.className = "voter-quota-pill done";
+        btnVote.disabled = true;
+        btnLabel.textContent = "VOTING TELAH DITUTUP";
+        return;
+      }
+
+      if (remaining <= 0) {
+        quotaBadge.textContent = `Hak Suara Terpakai (${myVotes.length}/${maxVotes})`;
+        quotaBadge.className = "voter-quota-pill done";
+        btnVote.disabled = true;
+        btnVote.classList.add("voted-state");
+        btnLabel.textContent = alreadyVotedThis ? "SUDAH ANDA VOTE ✓" : "KUOTA VOTE HABIS";
+        document.getElementById("voter-success-box").classList.remove("hidden");
+        document.getElementById("voter-success-sub").textContent = "Anda sudah menggunakan seluruh hak suara pada sesi ini.";
+      } else if (!allowSame && alreadyVotedThis) {
+        quotaBadge.textContent = `Sisa ${remaining} Hak Suara Lagi`;
+        quotaBadge.className = "voter-quota-pill";
+        btnVote.disabled = true;
+        btnVote.classList.add("voted-state");
+        btnLabel.textContent = "DESAIN INI SUDAH DIPILIH ✓";
+      } else {
+        quotaBadge.textContent = maxVotes > 1 ? `Sisa ${remaining} dari ${maxVotes} Hak Suara` : "1 Perangkat = 1 Hak Suara";
+        quotaBadge.className = "voter-quota-pill";
+        btnVote.disabled = false;
+        btnVote.classList.remove("voted-state");
+        btnLabel.textContent = "VOTE DESAIN INI";
+      }
+    }
+
+    function renderVoterClassicPane() {
+      const { config, designs, myVotes } = AppState.voter;
+      const classicUnlocked = !!config.allow_classic_menu || config.voting_mode === "classic";
+      const lockedBox = document.getElementById("voter-classic-locked");
+      const bodyBox = document.getElementById("voter-classic-body");
+      const quotaBadge = document.getElementById("voter-classic-quota");
+
+      if (!classicUnlocked) {
+        quotaBadge.classList.add("hidden");
+        bodyBox.classList.add("hidden");
+        lockedBox.classList.remove("hidden");
+        return;
+      }
+
+      quotaBadge.classList.remove("hidden");
+      lockedBox.classList.add("hidden");
+      bodyBox.classList.remove("hidden");
+
+      const maxVotes = config.max_votes_per_user || 1;
+      const remaining = Math.max(0, maxVotes - myVotes.length);
+      const allowSame = !!config.allow_same_design;
+
+      quotaBadge.textContent = remaining > 0
+        ? (maxVotes > 1 ? `Sisa ${remaining} dari ${maxVotes} Hak Suara` : "Tap Gambar Desain Pilihan Anda")
+        : `Hak Suara Terpakai (${myVotes.length}/${maxVotes})`;
+      quotaBadge.className = remaining > 0 ? "voter-quota-pill" : "voter-quota-pill done";
+
+      const grid = document.getElementById("voter-classic-grid");
+      grid.innerHTML = "";
+
+      designs.forEach((d, idx) => {
+        const isVoted = myVotes.includes(d.design_id);
+        const isSelected = AppState.voter.classicSelectedId === d.design_id;
+        const item = document.createElement("div");
+        item.className = `classic-item ${isSelected ? "selected" : ""} ${isVoted ? "already-voted" : ""}`;
+        item.innerHTML = `
+          <div class="img-box">
+            <span class="voter-design-tag">#${idx + 1}${isVoted ? " ✓" : ""}</span>
+            <img src="${getDriveImgUrl(d.file_id, "thumb")}" alt="${d.title}" loading="lazy" />
+          </div>
+          <div class="c-title">${d.title}</div>
+        `;
+        attachImgFallback(item.querySelector("img"), d.file_id);
+
+        item.addEventListener("click", () => {
+          if (!config.voting_open || remaining <= 0) return;
+          if (!allowSame && isVoted) {
+            showToast("Desain ini sudah Anda pilih. Silakan pilih desain lain.", "info");
+            return;
+          }
+          AppState.voter.classicSelectedId = d.design_id;
+          renderVoterClassicPane();
+        });
+        grid.appendChild(item);
+      });
+
+      const btnClassicVote = document.getElementById("btn-classic-vote");
+      const btnClassicLabel = document.getElementById("btn-classic-vote-label");
+      const chosen = designs.find(d => d.design_id === AppState.voter.classicSelectedId);
+
+      if (!config.voting_open || remaining <= 0) {
+        btnClassicVote.disabled = true;
+        btnClassicVote.classList.add("voted-state");
+        btnClassicLabel.textContent = !config.voting_open ? "VOTING DITUTUP" : "SUARA SUDAH TERCATAT ✓";
+      } else if (chosen) {
+        btnClassicVote.disabled = false;
+        btnClassicVote.classList.remove("voted-state");
+        btnClassicLabel.textContent = `VOTE: ${chosen.title.toUpperCase()}`;
+      } else {
+        btnClassicVote.disabled = true;
+        btnClassicVote.classList.remove("voted-state");
+        btnClassicLabel.textContent = "TAP SALAH SATU DESAIN";
+      }
+    }
+
+    async function submitParticipantVote(designId, fromClassic = false) {
+      if (!designId || AppState.voter.isSubmitting) return;
+      AppState.voter.isSubmitting = true;
+
+      const btn = document.getElementById(fromClassic ? "btn-classic-vote" : "btn-submit-vote");
+      const label = document.getElementById(fromClassic ? "btn-classic-vote-label" : "btn-vote-label");
+      btn.disabled = true;
+      label.textContent = "MENGIRIM SUARA...";
+
+      try {
+        const resp = await apiPost({
+          action: "submitVote",
+          design_id: designId,
+          voter_token: AppState.voter.token,
+          fingerprint: AppState.voter.fingerprint
+        });
+
+        if (resp.status === "ok") {
+          AppState.voter.myVotes = resp.myVotes || AppState.voter.myVotes.concat([designId]);
+          AppState.voter.classicSelectedId = "";
+
+          // Getar halus di HP & jalankan animasi konfeti meriah
+          navigator.vibrate?.([40, 30, 80]);
+          launchConfettiBurst();
+          showToast(resp.message || "Suara berhasil tercatat!", "success");
+
+          if (!fromClassic) {
+            const successBox = document.getElementById("voter-success-box");
+            successBox.classList.remove("hidden");
+            document.getElementById("voter-success-sub").textContent =
+              resp.remainingVotes > 0
+                ? `Anda masih punya ${resp.remainingVotes} hak suara lagi. Scan barcode desain lain untuk memilih lagi.`
+                : "Terima kasih! Suara Anda langsung tampil di layar utama.";
+            renderVoterSinglePane();
+          } else {
+            renderVoterClassicPane();
+          }
+        } else {
+          if (resp.myVotes) AppState.voter.myVotes = resp.myVotes;
+          showToast(resp.message || "Tidak dapat mengirim vote.", "error");
+          fromClassic ? renderVoterClassicPane() : renderVoterSinglePane();
+        }
+      } catch (err) {
+        showToast("Koneksi terganggu, silakan tekan Vote sekali lagi.", "error");
+        btn.disabled = false;
+        label.textContent = "COBA VOTE LAGI";
+      } finally {
+        AppState.voter.isSubmitting = false;
+      }
+    }
+
+    /* ===== KAMERA QR SCANNER DI DALAM BROWSER (UNTUK GANTI VOTE) ===== */
+    async function openQrScannerModal() {
+      const modal = document.getElementById("scanner-modal");
+      const statusText = document.getElementById("scanner-status-text");
+      modal.classList.remove("hidden");
+      statusText.textContent = "Mengaktifkan kamera HP...";
+
+      if (typeof Html5Qrcode === "undefined") {
+        statusText.textContent = "Modul kamera sedang dimuat, tunggu 1 detik lalu coba lagi.";
+        return;
+      }
+
+      try {
+        if (AppState.voter.scannerInstance) {
+          await closeQrScannerModal(true);
+        }
+
+        const scanner = new Html5Qrcode("qr-reader");
+        AppState.voter.scannerInstance = scanner;
+
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 12, qrbox: { width: 230, height: 230 } },
+          async (decodedText) => {
+            navigator.vibrate?.(60);
+            await closeQrScannerModal();
+            handleScannedQrResult(decodedText);
+          },
+          () => {}
+        );
+        statusText.textContent = "Arahkan kotak kamera ke QR Code desain di layar besar";
+      } catch (err) {
+        statusText.textContent = "Izin kamera ditolak atau tidak tersedia. Anda juga bisa scan langsung memakai kamera bawaan HP.";
+      }
+    }
+
+    async function closeQrScannerModal(keepModalOpen = false) {
+      if (AppState.voter.scannerInstance) {
+        try {
+          await AppState.voter.scannerInstance.stop();
+          AppState.voter.scannerInstance.clear();
+        } catch (e) {}
+        AppState.voter.scannerInstance = null;
+      }
+      if (!keepModalOpen) {
+        document.getElementById("scanner-modal").classList.add("hidden");
+      }
+    }
+
+    function handleScannedQrResult(rawText) {
+      try {
+        let newDesignId = "";
+        let isClassic = false;
+
+        if (rawText.startsWith("http")) {
+          const parsedUrl = new URL(rawText);
+          newDesignId = parsedUrl.searchParams.get("v") || "";
+          isClassic = parsedUrl.searchParams.get("mode") === "classic";
+        } else {
+          newDesignId = rawText.trim();
+        }
+
+        if (isClassic) {
+          switchVoterTab("classic");
+          return;
+        }
+
+        if (newDesignId) {
+          const found = AppState.voter.designs.find(d => String(d.design_id) === String(newDesignId));
+          if (found) {
+            AppState.voter.selectedDesignId = found.design_id;
+            document.getElementById("voter-success-box").classList.add("hidden");
+            // Update URL bar tanpa reload halaman agar cepat
+            const nextUrl = `${window.location.pathname}?v=${encodeURIComponent(found.design_id)}`;
+            window.history.replaceState({}, "", nextUrl);
+            switchVoterTab("single");
+            showToast(`Berpindah ke: ${found.title}`, "success");
+          } else {
+            showToast("QR Code tidak cocok dengan desain pada sesi ini.", "error");
+          }
+        }
+      } catch (e) {
+        showToast("Format QR Code tidak dikenali.", "error");
+      }
+    }
+
+    /* ===== ANIMASI KONFETI RINGAN SAAT VOTE BERHASIL ===== */
+    function launchConfettiBurst() {
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      canvas.classList.remove("hidden");
+
+      const colors = ["#6366f1", "#10b981", "#fbbf24", "#38bdf8", "#f43f5e", "#a855f7"];
+      const particles = Array.from({ length: 75 }, () => ({
+        x: canvas.width * 0.5 + (Math.random() - 0.5) * 120,
+        y: canvas.height * 0.55,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -Math.random() * 14 - 4,
+        size: Math.random() * 7 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 12
+      }));
+
+      let frame = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.42; // gravitasi
+          p.rot += p.vRot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+        frame++;
+        if (frame < 85) {
+          requestAnimationFrame(draw);
+        } else {
+          canvas.classList.add("hidden");
+        }
+      }
+      requestAnimationFrame(draw);
+    }
+
+    window.addEventListener("DOMContentLoaded", initRouter);
+  </script>
+</body>
+</html>
