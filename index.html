@@ -580,6 +580,8 @@
       height: auto !important;
       display: block;
       image-rendering: pixelated;
+      pointer-events: none;
+      user-select: none;
     }
 
     .stage-score {
@@ -1101,6 +1103,45 @@
       width: var(--pv-manual-img, 100%);
       height: var(--pv-manual-img, 100%);
     }
+    .pv-resizer {
+      position: relative;
+      z-index: 6;
+      flex: 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: ns-resize;
+      touch-action: none;
+      opacity: 0.45;
+      transition: opacity 0.2s ease, background 0.2s ease;
+    }
+    .pv-resizer::after {
+      content: "";
+      width: 30px;
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.6);
+    }
+    .pv-resizer:hover,
+    .pv-resizer.dragging {
+      opacity: 1;
+      background: rgba(99, 102, 241, 0.35);
+    }
+    .admin-preview-stage.widget-left .pv-resizer,
+    .admin-preview-stage.widget-right .pv-resizer {
+      cursor: ew-resize;
+    }
+    .admin-preview-stage.widget-left .pv-resizer::after,
+    .admin-preview-stage.widget-right .pv-resizer::after {
+      width: 3px;
+      height: 30px;
+    }
+    .admin-preview-stage.resize-manual .pv-resizer,
+    .admin-preview-stage.stage-locked .pv-resizer,
+    .admin-preview-stage.mode-classic.results-hidden .pv-resizer {
+      display: none;
+    }
+
     .pv-dock {
       flex: 0 0 var(--pv-dock-ratio, 28%);
       min-width: 44px;
@@ -1109,15 +1150,31 @@
       position: relative;
       display: flex;
       align-items: center;
+      container-type: size;
     }
     .admin-preview-stage.mode-classic.results-hidden .pv-dock { display: none; }
-    .admin-preview-stage.resize-manual .pv-dock { flex: 0 0 auto; min-width: 0; min-height: 0; }
+    .admin-preview-stage.resize-manual .pv-dock {
+      flex: 0 0 auto;
+      container-type: normal;
+      min-width: 0;
+      min-height: 0;
+    }
+    .pv-dock-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+    }
+    .admin-preview-stage.resize-manual .pv-dock-track {
+      height: auto;
+    }
     .pv-widget {
       position: absolute;
       top: 50%;
       left: calc(var(--pv-qr-x, 50) * 1%);
       transform: translate(calc(var(--pv-qr-x, 50) * -1%), -50%);
-      width: 54px;
+      width: clamp(34px, min(calc(100cqw - 6px), calc((100cqh - 6px) * 0.74)), 140px);
       background: rgba(7, 11, 20, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 7px;
@@ -1126,6 +1183,20 @@
       flex-direction: column;
       align-items: center;
       gap: 3px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+    .admin-preview-stage.results-hidden .pv-widget {
+      width: clamp(34px, min(calc(100cqw - 6px), calc(100cqh - 6px)), 140px);
+    }
+    .pv-widget.dragging {
+      cursor: grabbing;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.5);
+    }
+    .admin-preview-stage.stage-locked .pv-widget {
+      cursor: default;
     }
     .admin-preview-stage.resize-manual .pv-widget {
       position: relative;
@@ -2469,6 +2540,7 @@ function attachStageCardInteractions(card) {
       resizer.addEventListener("pointerdown", (e) => {
         if (screenEl.classList.contains("stage-locked") || screenEl.classList.contains("resize-manual")) return;
         e.preventDefault();
+        resizer.setPointerCapture?.(e.pointerId);
         resizer.classList.add("dragging");
 
         const onMove = (ev) => {
@@ -2482,7 +2554,6 @@ function attachStageCardInteractions(card) {
           } else if (screenEl.classList.contains("widget-left")) {
             ratio = ((ev.clientX - rect.left) / rect.width) * 100;
           } else {
-            // Default: bottom
             ratio = ((rect.bottom - ev.clientY) / rect.height) * 100;
           }
 
@@ -2494,16 +2565,19 @@ function attachStageCardInteractions(card) {
           resizer.classList.remove("dragging");
           window.removeEventListener("pointermove", onMove);
           window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
         };
 
         window.addEventListener("pointermove", onMove);
         window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
       });
 
       // 2. DRAG BARCODE KE KIRI & KANAN
       widget.addEventListener("pointerdown", (e) => {
         if (screenEl.classList.contains("stage-locked")) return;
         e.preventDefault();
+        widget.setPointerCapture?.(e.pointerId);
         widget.classList.add("dragging");
 
         const wRect = widget.getBoundingClientRect();
@@ -2523,10 +2597,12 @@ function attachStageCardInteractions(card) {
           widget.classList.remove("dragging");
           window.removeEventListener("pointermove", onMove);
           window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
         };
 
         window.addEventListener("pointermove", onMove);
         window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
       });
     }
 
@@ -2585,6 +2661,7 @@ function attachStageCardInteractions(card) {
           btn.classList.add("active");
           document.getElementById(btn.dataset.tab).classList.remove("hidden");
           if (btn.dataset.tab === "tab-qr") renderAdminQRCodes();
+          if (btn.dataset.tab === "tab-settings") updateAdminLivePreview(true);
         });
       });
 
@@ -2667,6 +2744,27 @@ function attachStageCardInteractions(card) {
         const posLabel = v < 30 ? "Kiri" : v > 70 ? "Kanan" : "Tengah";
         document.getElementById("lbl-qr-align-x").textContent = `${v}% (${posLabel})`;
         onLayoutSettingChange();
+      });
+
+      // Listener Posisi Judul & Logo (Kiri / Tengah / Kanan / Drag Bebas)
+      document.getElementById("cfg-header-align")?.addEventListener("change", (e) => {
+        const isCustom = e.target.value === "custom";
+        document.getElementById("box-header-custom-cfg")?.classList.toggle("hidden", !isCustom);
+        onLayoutSettingChange();
+      });
+
+      document.getElementById("btn-reset-header-pos")?.addEventListener("click", () => {
+        document.getElementById("cfg-logo-x").value = "2";
+        document.getElementById("cfg-logo-y").value = "2";
+        document.getElementById("cfg-title-x").value = "14";
+        document.getElementById("cfg-title-y").value = "2.5";
+        document.getElementById("lbl-logo-pos").textContent = "X: 2%, Y: 2%";
+        document.getElementById("lbl-title-pos").textContent = "X: 14%, Y: 2.5%";
+        onLayoutSettingChange();
+      });
+
+      document.getElementById("cfg-title")?.addEventListener("input", () => {
+        updateAdminLivePreview();
       });
 
       // Sinkronkan kontrol tampilan lainnya ke Live Preview secara real-time
@@ -2777,10 +2875,26 @@ function attachStageCardInteractions(card) {
 
       document.getElementById("cfg-lock-stage").checked = !!config.lock_stage_edit;
 
+      // Isi pengaturan Posisi Judul & Logo
+      const headerAlign = config.header_align || "left";
+      const logoX = Number(config.logo_x ?? 2);
+      const logoY = Number(config.logo_y ?? 2);
+      const titleX = Number(config.title_x ?? 14);
+      const titleY = Number(config.title_y ?? 2.5);
+
+      document.getElementById("cfg-header-align").value = headerAlign;
+      document.getElementById("cfg-logo-x").value = String(logoX);
+      document.getElementById("cfg-logo-y").value = String(logoY);
+      document.getElementById("cfg-title-x").value = String(titleX);
+      document.getElementById("cfg-title-y").value = String(titleY);
+      document.getElementById("lbl-logo-pos").textContent = `X: ${logoX}%, Y: ${logoY}%`;
+      document.getElementById("lbl-title-pos").textContent = `X: ${titleX}%, Y: ${titleY}%`;
+      document.getElementById("box-header-custom-cfg").classList.toggle("hidden", headerAlign !== "custom");
+
       document.getElementById("box-auto-resize-cfg").classList.toggle("hidden", resizeMode === "manual");
       document.getElementById("box-manual-resize-cfg").classList.toggle("hidden", resizeMode !== "manual");
 
-      updateAdminLivePreview();
+      updateAdminLivePreview(true);
       markSettingsDirty(false);
 
       renderAdminDesignsList(designs);
@@ -2800,10 +2914,16 @@ function attachStageCardInteractions(card) {
       }
     }
 
-    function updateAdminLivePreview() {
+    function updateAdminLivePreview(forceRebuildGrid = false) {
       const previewStage = document.getElementById("admin-preview-stage");
-      const previewCard = document.getElementById("admin-preview-card");
-      if (!previewStage || !previewCard) return;
+      const pvGrid = document.getElementById("pv-grid");
+      if (!previewStage || !pvGrid) return;
+
+      const headerAlign = document.getElementById("cfg-header-align")?.value || "left";
+      const logoX = parseFloat(document.getElementById("cfg-logo-x")?.value || "2");
+      const logoY = parseFloat(document.getElementById("cfg-logo-y")?.value || "2");
+      const titleX = parseFloat(document.getElementById("cfg-title-x")?.value || "14");
+      const titleY = parseFloat(document.getElementById("cfg-title-y")?.value || "2.5");
 
       const widgetPos = document.getElementById("cfg-widget-position")?.value || "bottom";
       const resizeMode = document.getElementById("cfg-resize-mode")?.value === "manual" ? "manual" : "auto";
@@ -2815,59 +2935,167 @@ function attachStageCardInteractions(card) {
       const showLive = !!document.getElementById("cfg-show-live")?.checked;
       const votingMode = document.getElementById("cfg-voting-mode")?.value || "interactive";
 
-      // Samakan class layout dengan Layar Utama (Big Screen)
+      // 1. Update Header Preview (Judul, Logo, Total Suara)
+      const titleVal = (document.getElementById("cfg-title")?.value || "").trim() || "VOTING DESAIN TERBAIK";
+      document.getElementById("pv-title").textContent = titleVal;
+
+      const pvLogo = document.getElementById("pv-logo");
+      const logoFileId = AppState.data?.config?.logo_file_id || "";
+      if (logoFileId) {
+        pvLogo.classList.remove("hidden");
+        if (pvLogo.dataset.fileId !== logoFileId) {
+          pvLogo.dataset.fileId = logoFileId;
+          setDriveImage(pvLogo, logoFileId, false);
+        }
+      } else {
+        pvLogo.classList.add("hidden");
+      }
+
+      const pvPill = document.getElementById("pv-pill");
+      const totalVotes = AppState.data?.totalVotes || 0;
+      pvPill.textContent = `● ${totalVotes} suara`;
+      pvPill.classList.toggle("hidden", !showLive);
+
+      // 2. Terapkan Class & Variabel CSS Preview
+      previewStage.classList.remove("header-left", "header-center", "header-right", "header-custom");
+      previewStage.classList.add(`header-${headerAlign}`);
+
       previewStage.classList.remove("widget-top", "widget-bottom", "widget-left", "widget-right");
       previewStage.classList.add(`widget-${widgetPos}`);
+
+      previewStage.classList.toggle("resize-auto", resizeMode === "auto");
       previewStage.classList.toggle("resize-manual", resizeMode === "manual");
       previewStage.classList.toggle("stage-locked", lockStage);
-      previewStage.classList.toggle("hide-scores", !showLive);
+      previewStage.classList.toggle("results-hidden", !showLive);
       previewStage.classList.toggle("mode-classic", votingMode === "classic");
 
-      // Terapkan variabel CSS yang dipakai Layar Utama
-      previewStage.style.setProperty("--dock-ratio", `${dockRatio}%`);
-      previewStage.style.setProperty("--manual-img-scale", `${manualImg}%`);
-      previewStage.style.setProperty("--manual-qr-size", `${manualQr}px`);
-      previewCard.style.setProperty("--card-qr-x", String(qrAlignX));
+      previewStage.style.setProperty("--logo-x", `${logoX}%`);
+      previewStage.style.setProperty("--logo-y", `${logoY}%`);
+      previewStage.style.setProperty("--title-x", `${titleX}%`);
+      previewStage.style.setProperty("--title-y", `${titleY}%`);
+      previewStage.style.setProperty("--pv-dock-ratio", `${dockRatio}%`);
+      previewStage.style.setProperty("--pv-qr-x", String(qrAlignX));
+      previewStage.style.setProperty("--pv-manual-img", `${manualImg}%`);
+      previewStage.style.setProperty("--pv-manual-qr", `${Math.round(manualQr * 0.52)}px`);
 
-      // Tampilkan contoh gambar desain pertama di preview jika tersedia
-      const firstDesign = AppState.data?.designs?.[0];
-      const artImg = previewCard.querySelector(".stage-art img");
-      const ambientImg = previewCard.querySelector(".stage-ambient-img");
-      if (firstDesign && artImg && artImg.dataset.loadedFileId !== firstDesign.file_id) {
-        artImg.dataset.loadedFileId = firstDesign.file_id;
-        setDriveImage(artImg, firstDesign.file_id, false);
-        if (ambientImg) setDriveImage(ambientImg, firstDesign.file_id, false);
-      }
+      document.getElementById("pv-classic-dock")?.classList.toggle("hidden", votingMode !== "classic");
 
-      // Render contoh QR Code di preview sekali saja
-      const qrBox = previewCard.querySelector(".stage-qr-box");
-      if (qrBox && !qrBox.dataset.qrRendered) {
-        qrBox.dataset.qrRendered = "1";
-        renderSafeQR(qrBox, `${getCleanBaseUrl()}?v=PREVIEW`, 180);
+      // 3. Render Kartu Desain ke #pv-grid (hanya rebuild jika daftar desain berubah)
+      const designs = AppState.data?.designs || [];
+      const votes = AppState.data?.votes || {};
+      const sig = JSON.stringify(designs.map(d => [d.design_id, d.file_id, d.title, votes[d.design_id] || 0]));
+
+      if (!forceRebuildGrid && pvGrid.dataset.sig === sig && pvGrid.children.length > 0) {
+        return;
       }
+      pvGrid.dataset.sig = sig;
+      pvGrid.innerHTML = "";
+
+      const listToShow = designs.length
+        ? designs
+        : [
+            { design_id: "DEMO_1", title: "Contoh Desain 1", file_id: "" },
+            { design_id: "DEMO_2", title: "Contoh Desain 2", file_id: "" }
+          ];
+
+      const layout = computeOptimalGrid(listToShow.length);
+      pvGrid.style.gridTemplateColumns = `repeat(${layout.cols}, minmax(0, 1fr))`;
+      pvGrid.style.gridTemplateRows = layout.rows > 0 ? `repeat(${layout.rows}, minmax(0, 1fr))` : "auto";
+
+      listToShow.forEach((d, idx) => {
+        const count = votes[d.design_id] || 0;
+        const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+        const card = document.createElement("div");
+        card.className = "pv-card";
+        card.innerHTML = `
+          <div class="pv-art">
+            ${
+              d.file_id
+                ? `<img alt="" draggable="false" />`
+                : `<div style="font-size:0.7rem; color:var(--muted); text-align:center;">#${idx + 1}<br/>${d.title}</div>`
+            }
+          </div>
+          <div class="pv-resizer" title="Tarik untuk mengubah proporsi Gambar & Barcode"></div>
+          <div class="pv-dock">
+            <div class="pv-dock-track">
+              <div class="pv-widget" title="Tahan & geser ke kiri/kanan">
+                <div class="pv-qr">QR</div>
+                <div class="pv-score">${count} (${pct}%)</div>
+              </div>
+            </div>
+          </div>
+        `;
+        if (d.file_id) {
+          setDriveImage(card.querySelector(".pv-art img"), d.file_id, false);
+        }
+        pvGrid.appendChild(card);
+      });
     }
 
     function initAdminPreviewInteractions() {
       const previewStage = document.getElementById("admin-preview-stage");
-      const previewCard = document.getElementById("admin-preview-card");
-      if (!previewStage || !previewCard || previewCard.dataset.dragInit === "1") return;
-      previewCard.dataset.dragInit = "1";
+      const pvGrid = document.getElementById("pv-grid");
+      if (!previewStage || !pvGrid || previewStage.dataset.dragInit === "1") return;
+      previewStage.dataset.dragInit = "1";
 
-      const resizer = previewCard.querySelector(".stage-resizer");
-      const track = previewCard.querySelector(".stage-dock-track");
-      const widget = previewCard.querySelector(".stage-widget");
+      // 1. DRAG BEBAS LOGO & JUDUL (Saat Posisi Judul = custom)
+      const bindHeaderDrag = (el, xInputId, yInputId, labelId) => {
+        if (!el) return;
+        el.addEventListener("pointerdown", (e) => {
+          if (!previewStage.classList.contains("header-custom")) return;
+          e.preventDefault();
+          el.setPointerCapture?.(e.pointerId);
 
-      // 1. DRAG RESIZER DI PREVIEW -> Sinkron langsung ke slider Dock Ratio
-      if (resizer) {
-        resizer.addEventListener("pointerdown", (e) => {
+          const stageRect = previewStage.getBoundingClientRect();
+          const elRect = el.getBoundingClientRect();
+          const offsetX = e.clientX - elRect.left;
+          const offsetY = e.clientY - elRect.top;
+
+          const onMove = (ev) => {
+            const maxX = Math.max(0, stageRect.width - elRect.width);
+            const maxY = Math.max(0, stageRect.height - elRect.height);
+            const clampedX = Math.max(0, Math.min(maxX, ev.clientX - stageRect.left - offsetX));
+            const clampedY = Math.max(0, Math.min(maxY, ev.clientY - stageRect.top - offsetY));
+
+            const pctX = Number(((clampedX / stageRect.width) * 100).toFixed(1));
+            const pctY = Number(((clampedY / stageRect.height) * 100).toFixed(1));
+
+            document.getElementById(xInputId).value = String(pctX);
+            document.getElementById(yInputId).value = String(pctY);
+            document.getElementById(labelId).textContent = `X: ${pctX}%, Y: ${pctY}%`;
+
+            updateAdminLivePreview();
+            markSettingsDirty(true);
+          };
+
+          const onUp = () => {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
+          };
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
+        });
+      };
+
+      bindHeaderDrag(document.getElementById("pv-logo"), "cfg-logo-x", "cfg-logo-y", "lbl-logo-pos");
+      bindHeaderDrag(document.getElementById("pv-title"), "cfg-title-x", "cfg-title-y", "lbl-title-pos");
+
+      // 2. DRAG RESIZER & GESER BARCODE DI DALAM PREVIEW (Event Delegation)
+      pvGrid.addEventListener("pointerdown", (e) => {
+        const resizer = e.target.closest(".pv-resizer");
+        if (resizer) {
           if (previewStage.classList.contains("stage-locked") || previewStage.classList.contains("resize-manual")) return;
+          const card = resizer.closest(".pv-card");
+          if (!card) return;
           e.preventDefault();
           resizer.classList.add("dragging");
 
           const onMove = (ev) => {
-            const rect = previewCard.getBoundingClientRect();
+            const rect = card.getBoundingClientRect();
             let ratio = 28;
-
             if (previewStage.classList.contains("widget-top")) {
               ratio = ((ev.clientY - rect.top) / rect.height) * 100;
             } else if (previewStage.classList.contains("widget-right")) {
@@ -2879,11 +3107,8 @@ function attachStageCardInteractions(card) {
             }
 
             ratio = Math.max(16, Math.min(68, Math.round(ratio)));
-            const slider = document.getElementById("cfg-dock-ratio");
-            if (slider) slider.value = String(ratio);
-            const lbl = document.getElementById("lbl-dock-ratio");
-            if (lbl) lbl.textContent = `${ratio}%`;
-
+            document.getElementById("cfg-dock-ratio").value = String(ratio);
+            document.getElementById("lbl-dock-ratio").textContent = `${ratio}%`;
             updateAdminLivePreview();
             markSettingsDirty(true);
           };
@@ -2892,17 +3117,20 @@ function attachStageCardInteractions(card) {
             resizer.classList.remove("dragging");
             window.removeEventListener("pointermove", onMove);
             window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
           };
 
           window.addEventListener("pointermove", onMove);
           window.addEventListener("pointerup", onUp);
-        });
-      }
+          window.addEventListener("pointercancel", onUp);
+          return;
+        }
 
-      // 2. DRAG BARCODE / WIDGET DI PREVIEW -> Sinkron langsung ke slider Posisi X Barcode
-      if (widget && track) {
-        widget.addEventListener("pointerdown", (e) => {
+        const widget = e.target.closest(".pv-widget");
+        if (widget) {
           if (previewStage.classList.contains("stage-locked")) return;
+          const track = widget.closest(".pv-dock-track");
+          if (!track) return;
           e.preventDefault();
           widget.classList.add("dragging");
 
@@ -2916,14 +3144,10 @@ function attachStageCardInteractions(card) {
 
             const rawPct = ((ev.clientX - tRect.left - grabOffsetX) / availWidth) * 100;
             const clampedPct = Math.max(0, Math.min(100, Math.round(rawPct)));
-
-            const slider = document.getElementById("cfg-qr-align-x");
-            if (slider) slider.value = String(clampedPct);
-
             const posLabel = clampedPct < 30 ? "Kiri" : clampedPct > 70 ? "Kanan" : "Tengah";
-            const lbl = document.getElementById("lbl-qr-align-x");
-            if (lbl) lbl.textContent = `${clampedPct}% (${posLabel})`;
 
+            document.getElementById("cfg-qr-align-x").value = String(clampedPct);
+            document.getElementById("lbl-qr-align-x").textContent = `${clampedPct}% (${posLabel})`;
             updateAdminLivePreview();
             markSettingsDirty(true);
           };
@@ -2932,12 +3156,14 @@ function attachStageCardInteractions(card) {
             widget.classList.remove("dragging");
             window.removeEventListener("pointermove", onMove);
             window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
           };
 
           window.addEventListener("pointermove", onMove);
           window.addEventListener("pointerup", onUp);
-        });
-      }
+          window.addEventListener("pointercancel", onUp);
+        }
+      });
     }
 
     function renderAdminDesignsList(designs) {
@@ -2956,23 +3182,69 @@ function attachStageCardInteractions(card) {
         card.className = "design-admin-card";
         card.innerHTML = `
           <div class="thumb">
-            <img alt="${d.title}" loading="lazy" />
+            <img alt="" loading="lazy" />
           </div>
           <div class="body">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span class="badge">#${idx + 1} • ${d.design_id}</span>
               <span class="badge gold">${votesCount} suara</span>
             </div>
-            <div class="title">${d.title}</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="text" class="design-rename-input" placeholder="Nama desain..." style="padding:7px 10px; font-size:0.86rem;" />
+              <button type="button" class="btn btn-primary btn-sm btn-save-rename" style="flex-shrink:0;">Simpan</button>
+            </div>
             <div style="display:flex; gap:8px; margin-top:auto; padding-top:6px;">
               <a href="https://drive.google.com/file/d/${d.file_id}/view" target="_blank" class="btn btn-ghost btn-sm" style="flex:1; text-decoration:none;">Lihat Asli</a>
-              <button class="btn btn-danger btn-sm" onclick="deleteDesign('${d.design_id}', '${d.title.replace(/'/g, "\\'")}')">Hapus</button>
+              <button type="button" class="btn btn-danger btn-sm btn-delete-design">Hapus</button>
             </div>
           </div>
         `;
-        setDriveImage(card.querySelector("img"), d.file_id, false);
+
+        const imgEl = card.querySelector("img");
+        imgEl.alt = d.title;
+        setDriveImage(imgEl, d.file_id, false);
+
+        const renameInput = card.querySelector(".design-rename-input");
+        const renameBtn = card.querySelector(".btn-save-rename");
+        renameInput.value = d.title;
+
+        const doRename = () => renameDesign(d.design_id, renameInput.value, renameBtn);
+        renameBtn.addEventListener("click", doRename);
+        renameInput.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter") doRename();
+        });
+
+        card.querySelector(".btn-delete-design").addEventListener("click", () => {
+          deleteDesign(d.design_id, renameInput.value || d.title);
+        });
+
         container.appendChild(card);
       });
+    }
+
+    async function renameDesign(designId, rawTitle, btnEl) {
+      const newTitle = (rawTitle || "").trim();
+      if (!newTitle) return showToast("Nama desain tidak boleh kosong", "error");
+
+      const oldText = btnEl.textContent;
+      btnEl.disabled = true;
+      btnEl.textContent = "...";
+      try {
+        const resp = await apiPost({
+          action: "renameDesign",
+          pin: AppState.pin,
+          design_id: designId,
+          title: newTitle
+        });
+        if (resp.status !== "ok") throw new Error(resp.message);
+        showToast("Nama desain berhasil diperbarui!", "success");
+        await refreshAdminData();
+      } catch (err) {
+        showToast("Gagal mengubah nama: " + err.message, "error");
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = oldText;
+      }
     }
 
     async function handleUploadLogo() {
@@ -3129,6 +3401,11 @@ function attachStageCardInteractions(card) {
             voting_open: document.getElementById("cfg-voting-open").checked,
             show_results_live: document.getElementById("cfg-show-live").checked,
             allow_classic_menu: document.getElementById("cfg-allow-classic").checked,
+            header_align: document.getElementById("cfg-header-align").value,
+            logo_x: parseFloat(document.getElementById("cfg-logo-x").value || "2"),
+            logo_y: parseFloat(document.getElementById("cfg-logo-y").value || "2"),
+            title_x: parseFloat(document.getElementById("cfg-title-x").value || "14"),
+            title_y: parseFloat(document.getElementById("cfg-title-y").value || "2.5"),
             widget_position: document.getElementById("cfg-widget-position").value,
             resize_mode: document.getElementById("cfg-resize-mode").value,
             dock_ratio: dockRatio,
