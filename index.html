@@ -137,6 +137,7 @@
     }
 
     .stage-header {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -150,6 +151,44 @@
       align-items: center;
       gap: clamp(10px, 1.2vw, 18px);
       min-width: 0;
+    }
+    /* Posisi Judul & Logo: Tengah */
+    #view-screen.header-center .stage-brand {
+      margin: 0 auto;
+      justify-content: center;
+    }
+    #view-screen.header-center .stage-header-right {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    /* Posisi Judul & Logo: Kanan */
+    #view-screen.header-right .stage-header {
+      flex-direction: row-reverse;
+    }
+    #view-screen.header-right .stage-brand {
+      justify-content: flex-end;
+    }
+    /* Posisi Judul & Logo: Bebas (Drag di Sembarang Tempat) */
+    #view-screen.header-custom .stage-header {
+      position: static;
+      justify-content: flex-end;
+    }
+    #view-screen.header-custom .stage-brand {
+      position: static;
+    }
+    #view-screen.header-custom .stage-logo {
+      position: absolute;
+      left: var(--logo-x, 2%);
+      top: var(--logo-y, 2%);
+      z-index: 30;
+    }
+    #view-screen.header-custom .stage-title {
+      position: absolute;
+      left: var(--title-x, 14%);
+      top: var(--title-y, 2.5%);
+      z-index: 30;
     }
     .stage-logo {
       height: clamp(36px, 5.2vh, 54px);
@@ -263,11 +302,19 @@
       image-rendering: pixelated;
     }
 
-    /* Kartu Desain: Default Barcode di Bawah, otomatis ke Atas jika Admin memilih 'top' */
+    /* Variabel default layout Layar Besar */
+    #view-screen {
+      --dock-ratio: 28%;
+      --qr-align-x: 50;
+      --manual-img-scale: 100%;
+      --manual-qr-size: 120px;
+    }
+
+    /* Kartu Desain: Mendukung 4 arah letak Gambar & Barcode */
     .stage-card {
       position: relative;
       display: flex;
-      flex-direction: column;
+      flex-direction: column; /* default: Gambar Atas, Barcode Bawah */
       background: rgba(15, 23, 42, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 18px;
@@ -278,43 +325,80 @@
       transition: border-color 0.4s ease, box-shadow 0.4s ease;
     }
     #view-screen.widget-top .stage-card {
-      flex-direction: column-reverse;
+      flex-direction: column-reverse; /* Gambar Bawah, Barcode Atas */
+    }
+    #view-screen.widget-right .stage-card {
+      flex-direction: row; /* Gambar Kiri, Barcode Kanan */
+    }
+    #view-screen.widget-left .stage-card {
+      flex-direction: row-reverse; /* Gambar Kanan, Barcode Kiri */
     }
     .stage-card.is-winner {
-      border-color: rgba(251, 191, 36, 0.85);
-      box-shadow:
-        0 0 0 1px rgba(251, 191, 36, 0.4),
-        0 0 36px rgba(251, 191, 36, 0.25),
-        0 18px 44px rgba(0, 0, 0, 0.55);
+      border-color: rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.22), 0 14px 40px rgba(0, 0, 0, 0.5);
     }
 
+    /* Background blur ambient di belakang kartu */
     .stage-ambient-img {
       position: absolute;
-      inset: -15%;
-      width: 130%;
-      height: 130%;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       object-fit: cover;
-      filter: blur(46px) saturate(1.45);
-      opacity: 0.22;
+      opacity: 0.14;
+      filter: blur(26px) saturate(1.2);
+      transform: scale(1.12);
       pointer-events: none;
       z-index: 0;
-      transition: opacity 0.4s ease;
     }
-    .stage-card.is-winner .stage-ambient-img { opacity: 0.34; }
 
+    /* Badge nomor urut & bintang pemenang */
+    .stage-num-chip {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 4;
+      background: rgba(7, 11, 20, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: clamp(0.74rem, 1vw, 0.9rem);
+      font-weight: 800;
+      backdrop-filter: blur(8px);
+    }
+    .winner-star {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 4;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f59e0b, #fde047);
+      color: #451a03;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      font-weight: 900;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.65);
+    }
+    .stage-card.is-winner .winner-star {
+      display: flex;
+    }
+
+    /* Area Gambar */
     .stage-art {
       position: relative;
       z-index: 1;
-      flex: 1;
+      flex: 1 1 0%;
+      min-width: 0;
       min-height: 0;
-      width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: clamp(6px, 0.8vh, 10px) clamp(8px, 0.9vw, 12px) 2px;
-    }
-    #view-screen.widget-top .stage-art {
-      padding: 2px clamp(8px, 0.9vw, 12px) clamp(6px, 0.8vh, 10px);
+      padding: clamp(6px, 0.8vh, 10px) clamp(8px, 0.9vw, 12px);
     }
     .stage-art img {
       max-width: 100%;
@@ -324,85 +408,141 @@
       object-fit: contain;
       border-radius: 10px;
       filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.5));
+      transition: width 0.15s ease, height 0.15s ease;
+    }
+    /* Jika mode Manual Resize aktif, skala gambar mengikuti slider Admin */
+    #view-screen.resize-manual .stage-art img {
+      width: var(--manual-img-scale, 100%);
+      height: var(--manual-img-scale, 100%);
     }
 
-    .stage-num-chip {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      z-index: 3;
-      padding: 4px 11px;
-      border-radius: 999px;
-      background: rgba(5, 8, 17, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(8px);
-      font-size: clamp(0.76rem, 0.95vw, 0.94rem);
-      font-weight: 800;
-      color: rgba(255, 255, 255, 0.95);
-      letter-spacing: 0.02em;
-    }
-
-    .winner-star {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      z-index: 4;
-      width: clamp(36px, 4vw, 52px);
-      height: clamp(36px, 4vw, 52px);
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #fef08a, #f59e0b);
-      color: #451a03;
+    /* Garis Pemisah (Splitter) untuk tarik Auto Resize Gambar <-> Barcode */
+    .stage-resizer {
+      position: relative;
+      z-index: 5;
+      flex: 0 0 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: clamp(1.25rem, 2vw, 1.85rem);
-      box-shadow: 0 0 24px rgba(251, 191, 36, 0.85), 0 6px 14px rgba(0,0,0,0.45);
-      opacity: 0;
-      transform: scale(0.4) rotate(-25deg);
-      pointer-events: none;
-      transition: all 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: ns-resize;
+      touch-action: none;
+      user-select: none;
+      opacity: 0.35;
+      transition: opacity 0.2s ease, background 0.2s ease;
     }
-    .stage-card.is-winner .winner-star {
+    .stage-resizer::after {
+      content: "";
+      width: 44px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+    .stage-resizer:hover,
+    .stage-resizer.dragging {
       opacity: 1;
-      transform: scale(1) rotate(0deg);
-      animation: starFloat 2.8s ease-in-out infinite 0.5s;
+      background: rgba(99, 102, 241, 0.28);
     }
-    @keyframes starFloat {
-      0%, 100% { transform: scale(1) translateY(0); }
-      50% { transform: scale(1.08) translateY(-3px); }
+    /* Arah resizer berubah vertikal jika letak Gambar/Barcode kiri-kanan */
+    #view-screen.widget-left .stage-resizer,
+    #view-screen.widget-right .stage-resizer {
+      cursor: ew-resize;
+    }
+    #view-screen.widget-left .stage-resizer::after,
+    #view-screen.widget-right .stage-resizer::after {
+      width: 4px;
+      height: 44px;
+    }
+    /* Sembunyikan resizer saat mode Manual / Layar Dikunci / Classic tanpa skor */
+    #view-screen.resize-manual .stage-resizer,
+    #view-screen.stage-locked .stage-resizer,
+    #view-screen.mode-classic.results-hidden .stage-resizer {
+      display: none;
     }
 
-    /* Dock Barcode & Hasil (Terpisah dari gambar -> 0% memotong desain) */
+    /* Dock Barcode & Hasil */
     .stage-bottom-dock {
       position: relative;
       z-index: 3;
-      flex-shrink: 0;
-      width: 100%;
+      flex: 0 0 var(--dock-ratio, 28%);
+      min-width: 78px;
+      min-height: 78px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 4px clamp(8px, 1vw, 14px) clamp(8px, 1.1vh, 14px);
+      padding: 6px 10px;
+      container-type: size; /* Kunci Auto Resize proporsional */
     }
-    #view-screen.widget-top .stage-bottom-dock {
-      padding: clamp(8px, 1.1vh, 14px) clamp(8px, 1vw, 14px) 4px;
+    #view-screen.widget-left .stage-bottom-dock,
+    #view-screen.widget-right .stage-bottom-dock {
+      height: 100%;
     }
     #view-screen.mode-classic.results-hidden .stage-bottom-dock {
       display: none;
     }
+    /* Di mode Manual, ukuran dock mengikuti ukuran manual barcode */
+    #view-screen.resize-manual .stage-bottom-dock {
+      flex: 0 0 auto;
+      container-type: normal;
+      min-width: 0;
+      min-height: 0;
+      padding: 8px 12px;
+    }
+
+    /* Track untuk geser (drag) barcode ke kiri & kanan */
+    .stage-dock-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+    }
+    #view-screen.resize-manual .stage-dock-track {
+      height: auto;
+      min-height: auto;
+      justify-content: flex-start;
+    }
 
     .stage-widget {
-      width: clamp(104px, 11.5vh, 136px);
+      position: absolute;
+      top: 50%;
+      left: calc(var(--card-qr-x, var(--qr-align-x, 50)) * 1%);
+      transform: translate(calc(var(--card-qr-x, var(--qr-align-x, 50)) * -1%), -50%);
+      /* Auto resize berdasarkan lebar & tinggi dock: dock membesar -> barcode membesar, dock menyempit -> barcode mengecil */
+      width: clamp(64px, min(calc(100cqw - 8px), calc((100cqh - 8px) * 0.74)), 460px);
       background: rgba(7, 11, 20, 0.84);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 14px;
-      padding: clamp(6px, 0.7vh, 9px);
+      padding: clamp(5px, 0.6vh, 9px);
       backdrop-filter: blur(12px);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: clamp(5px, 0.6vh, 8px);
+      gap: clamp(4px, 0.5vh, 8px);
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
       transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    #view-screen.results-hidden .stage-widget {
+      width: clamp(64px, min(calc(100cqw - 8px), calc(100cqh - 8px)), 460px);
+    }
+    .stage-widget.dragging {
+      cursor: grabbing;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.45), 0 10px 28px rgba(0, 0, 0, 0.6);
+    }
+    /* Mode Manual: ukuran barcode tetap sesuai input Admin */
+    #view-screen.resize-manual .stage-widget {
+      position: relative;
+      top: auto;
+      left: calc(var(--card-qr-x, var(--qr-align-x, 50)) * 1%);
+      transform: translateX(calc(var(--card-qr-x, var(--qr-align-x, 50)) * -1%));
+      width: var(--manual-qr-size, 120px);
+    }
+    #view-screen.stage-locked .stage-widget {
+      cursor: default;
     }
     .stage-card.is-winner .stage-widget {
       border-color: rgba(251, 191, 36, 0.65);
@@ -410,7 +550,6 @@
     }
 
     .stage-grid[data-density="dense"] .stage-widget {
-      width: clamp(78px, 8.5vh, 102px);
       padding: 5px;
       border-radius: 11px;
       gap: 4px;
@@ -812,6 +951,225 @@
       border-radius: 99px; transition: width 0.5s ease;
     }
     .bar-fill.winner { background: linear-gradient(90deg, #f59e0b, #fde047); }
+
+    /* ===== LIVE PREVIEW LAYAR BESAR DI ADMIN ===== */
+    .admin-preview-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .admin-preview-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 460px;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.16), transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(14, 165, 233, 0.12), transparent 45%),
+        #050811;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+      user-select: none;
+      --pv-dock-ratio: 28%;
+      --pv-qr-x: 50;
+      --pv-manual-img: 100%;
+      --pv-manual-qr: 62px;
+    }
+    .pv-header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 34px;
+      flex-shrink: 0;
+    }
+    .pv-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .pv-logo {
+      height: 28px;
+      max-width: 84px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .pv-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pv-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #e2e8f0;
+      flex-shrink: 0;
+    }
+    /* Alignment Header di Preview */
+    .admin-preview-stage.header-center .pv-brand { margin: 0 auto; justify-content: center; }
+    .admin-preview-stage.header-center .pv-pill { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+    .admin-preview-stage.header-right .pv-header { flex-direction: row-reverse; }
+    .admin-preview-stage.header-custom .pv-header,
+    .admin-preview-stage.header-custom .pv-brand { position: static; }
+    .admin-preview-stage.header-custom .pv-header { justify-content: flex-end; }
+    .admin-preview-stage.header-custom .pv-logo,
+    .admin-preview-stage.header-custom .pv-title {
+      position: absolute;
+      z-index: 25;
+      cursor: grab;
+      padding: 3px 6px;
+      border-radius: 6px;
+      outline: 1.5px dashed rgba(99, 102, 241, 0.85);
+      background: rgba(7, 11, 20, 0.55);
+      touch-action: none;
+    }
+    .admin-preview-stage.header-custom .pv-logo:active,
+    .admin-preview-stage.header-custom .pv-title:active {
+      cursor: grabbing;
+      outline-color: #fde047;
+    }
+    .admin-preview-stage.header-custom .pv-logo {
+      left: var(--logo-x, 2%);
+      top: var(--logo-y, 2%);
+    }
+    .admin-preview-stage.header-custom .pv-title {
+      left: var(--title-x, 14%);
+      top: var(--title-y, 2.5%);
+    }
+
+    .pv-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 10px;
+    }
+    .pv-grid {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .pv-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      overflow: hidden;
+      min-width: 0;
+      min-height: 0;
+    }
+    .admin-preview-stage.widget-top .pv-card { flex-direction: column-reverse; }
+    .admin-preview-stage.widget-right .pv-card { flex-direction: row; }
+    .admin-preview-stage.widget-left .pv-card { flex-direction: row-reverse; }
+    .pv-art {
+      flex: 1 1 0%;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+    }
+    .pv-art img {
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+    .admin-preview-stage.resize-manual .pv-art img {
+      width: var(--pv-manual-img, 100%);
+      height: var(--pv-manual-img, 100%);
+    }
+    .pv-dock {
+      flex: 0 0 var(--pv-dock-ratio, 28%);
+      min-width: 44px;
+      min-height: 44px;
+      padding: 4px 6px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .admin-preview-stage.mode-classic.results-hidden .pv-dock { display: none; }
+    .admin-preview-stage.resize-manual .pv-dock { flex: 0 0 auto; min-width: 0; min-height: 0; }
+    .pv-widget {
+      position: absolute;
+      top: 50%;
+      left: calc(var(--pv-qr-x, 50) * 1%);
+      transform: translate(calc(var(--pv-qr-x, 50) * -1%), -50%);
+      width: 54px;
+      background: rgba(7, 11, 20, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 7px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .admin-preview-stage.resize-manual .pv-widget {
+      position: relative;
+      top: auto;
+      transform: translateX(calc(var(--pv-qr-x, 50) * -1%));
+      width: var(--pv-manual-qr, 56px);
+    }
+    .pv-qr {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #fff;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0f172a;
+      font-size: 0.6rem;
+      font-weight: 800;
+    }
+    .admin-preview-stage.mode-classic .pv-qr { display: none; }
+    .pv-score {
+      width: 100%;
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      text-align: center;
+    }
+    .admin-preview-stage.results-hidden .pv-score { display: none; }
+    .pv-classic-dock {
+      width: 22%;
+      min-width: 90px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
 
     /* ========================================================= */
     /* VIEW 3: PESERTA VOTING (RINGAN, CEPAT, ADA LOGO & GRAFIK) */
@@ -1352,6 +1710,36 @@
 
       <!-- TAB 2: ATURAN VOTING -->
       <div id="tab-settings" class="tab-pane hidden">
+        <!-- KOTAK LIVE PREVIEW SEBELUM TAYANG DI LAYAR BESAR -->
+        <div class="card">
+          <div class="admin-preview-toolbar">
+            <div>
+              <strong style="font-size:1.02rem;">Live Preview Layar Besar</strong>
+              <span id="preview-status-hint" style="display:block; font-size:0.8rem; color:var(--muted);">
+                Perubahan di bawah langsung terlihat di sini dan belum tampil di Layar Besar sampai Anda menekan "Simpan Semua Pengaturan".
+              </span>
+            </div>
+            <span class="badge gold">Mode Pratinjau</span>
+          </div>
+
+          <div id="admin-preview-stage" class="admin-preview-stage header-left widget-bottom resize-auto">
+            <div class="pv-header">
+              <div class="pv-brand">
+                <img id="pv-logo" class="pv-logo hidden" alt="Logo Preview" referrerpolicy="no-referrer" />
+                <div id="pv-title" class="pv-title">VOTING DESAIN TERBAIK</div>
+              </div>
+              <div id="pv-pill" class="pv-pill">● 0 suara</div>
+            </div>
+            <div class="pv-body">
+              <div id="pv-grid" class="pv-grid"></div>
+              <div id="pv-classic-dock" class="pv-classic-dock hidden">
+                <div class="pv-qr" style="max-width:74px;">QR UTAMA</div>
+                <span>SCAN VOTE</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="grid-2">
           <div class="card">
             <div class="card-title">Mode & Tata Letak Layar</div>
@@ -1390,11 +1778,91 @@
             </div>
 
             <div class="form-group" style="margin-top:14px;">
-              <label class="field-label">Posisi Kotak Barcode & Hasil di Layar Besar</label>
-              <select id="cfg-widget-position">
-                <option value="bottom">Di Bawah Desain (Default)</option>
-                <option value="top">Di Atas Desain</option>
+              <label class="field-label">Posisi Judul & Logo di Layar Besar</label>
+              <select id="cfg-header-align">
+                <option value="left">Kiri (Default)</option>
+                <option value="center">Tengah</option>
+                <option value="right">Kanan</option>
+                <option value="custom">Drag Bebas (Geser Logo & Judul di Kotak Preview)</option>
               </select>
+            </div>
+
+            <div id="box-header-custom-cfg" class="form-group hidden" style="background:var(--surface-2); padding:12px; border-radius:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                <strong style="font-size:0.84rem;">Mode Drag Bebas Aktif</strong>
+                <button type="button" id="btn-reset-header-pos" class="btn btn-ghost btn-sm">Reset Posisi</button>
+              </div>
+              <small style="color:var(--muted); font-size:0.78rem; display:block; margin-bottom:6px;">
+                Klik dan tarik (drag) langsung <strong>Logo</strong> atau <strong>Judul</strong> di kotak <strong>Live Preview</strong> di atas ke tempat mana saja.
+              </small>
+              <div style="font-size:0.76rem; color:#a5b4fc;">
+                Logo: <span id="lbl-logo-pos">X: 2%, Y: 2%</span>  | 
+                Judul: <span id="lbl-title-pos">X: 14%, Y: 2.5%</span>
+              </div>
+              <input type="hidden" id="cfg-logo-x" value="2" />
+              <input type="hidden" id="cfg-logo-y" value="2" />
+              <input type="hidden" id="cfg-title-x" value="14" />
+              <input type="hidden" id="cfg-title-y" value="2.5" />
+            </div>
+
+            <div class="form-group" style="margin-top:14px;">
+              <label class="field-label">Posisi Gambar & Barcode di Layar Besar</label>
+              <select id="cfg-widget-position">
+                <option value="bottom">Gambar di Atas, Barcode di Bawah (Default)</option>
+                <option value="top">Gambar di Bawah, Barcode di Atas</option>
+                <option value="right">Gambar di Kiri, Barcode di Kanan</option>
+                <option value="left">Gambar di Kanan, Barcode di Kiri</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label">Mode Ukuran Gambar & Barcode</label>
+              <select id="cfg-resize-mode">
+                <option value="auto">Auto Resize (Saling Tarik & Otomatis Saat Layar Melebar/Menyempit)</option>
+                <option value="manual">Manual / Tetap (Ukuran Diatur dari Admin, Tidak Bisa Tarik di Layar)</option>
+              </select>
+            </div>
+
+            <!-- Pengaturan khusus Mode Auto Resize -->
+            <div id="box-auto-resize-cfg" class="form-group" style="background:var(--surface-2); padding:12px; border-radius:10px;">
+              <label class="field-label">
+                Proporsi Ruang Barcode vs Gambar: <strong id="lbl-dock-ratio">28%</strong>
+              </label>
+              <input type="range" id="cfg-dock-ratio" min="16" max="68" value="28" style="width:100%;" />
+              <small style="color:var(--muted); font-size:0.76rem; display:block; margin-top:4px;">
+                Semakin besar persentase barcode, gambar otomatis semakin mengecil (dan sebaliknya).
+              </small>
+            </div>
+
+            <!-- Pengaturan khusus Mode Manual Resize -->
+            <div id="box-manual-resize-cfg" class="form-group hidden" style="background:var(--surface-2); padding:12px; border-radius:10px;">
+              <label class="field-label">
+                Ukuran Gambar (Manual): <strong id="lbl-manual-img">100%</strong>
+              </label>
+              <input type="range" id="cfg-manual-img-scale" min="40" max="100" value="100" style="width:100%; margin-bottom:10px;" />
+
+              <label class="field-label">
+                Ukuran Barcode (Manual): <strong id="lbl-manual-qr">120px</strong>
+              </label>
+              <input type="range" id="cfg-manual-qr-size" min="70" max="280" value="120" style="width:100%;" />
+            </div>
+
+            <div class="form-group">
+              <label class="field-label">
+                Posisi Geser Barcode (Kiri ↔ Kanan): <strong id="lbl-qr-align-x">50% (Tengah)</strong>
+              </label>
+              <input type="range" id="cfg-qr-align-x" min="0" max="100" value="50" style="width:100%;" />
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Kunci Resize & Drag di Layar Besar</strong>
+                <span>Aktifkan agar gambar dan barcode tidak bisa ditarik/digeser manual langsung di Layar Besar.</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="cfg-lock-stage" />
+                <span class="slider"></span>
+              </label>
             </div>
 
             <div class="form-group">
@@ -1589,6 +2057,7 @@
       loadedScripts: {},
       screen: {
         layoutSignature: "",
+        lastLayoutCfgKey: "",
         cardRefs: {},
         prevVotes: {},
         pollTimer: null,
@@ -1793,6 +2262,17 @@
           AppState.data.config.show_results_live = d.show_results_live;
           AppState.data.config.voting_open = d.voting_open;
           if (d.widget_position) AppState.data.config.widget_position = d.widget_position;
+          if (d.resize_mode) AppState.data.config.resize_mode = d.resize_mode;
+          if (d.dock_ratio !== undefined) AppState.data.config.dock_ratio = d.dock_ratio;
+          if (d.manual_img_scale !== undefined) AppState.data.config.manual_img_scale = d.manual_img_scale;
+          if (d.manual_qr_size !== undefined) AppState.data.config.manual_qr_size = d.manual_qr_size;
+          if (d.qr_align_x !== undefined) AppState.data.config.qr_align_x = d.qr_align_x;
+          if (d.lock_stage_edit !== undefined) AppState.data.config.lock_stage_edit = d.lock_stage_edit;
+          if (d.header_align) AppState.data.config.header_align = d.header_align;
+          if (d.logo_x !== undefined) AppState.data.config.logo_x = d.logo_x;
+          if (d.logo_y !== undefined) AppState.data.config.logo_y = d.logo_y;
+          if (d.title_x !== undefined) AppState.data.config.title_x = d.title_x;
+          if (d.title_y !== undefined) AppState.data.config.title_y = d.title_y;
           if (d.voting_mode && d.voting_mode !== AppState.data.config.voting_mode) {
             syncBigScreenFull();
             return;
@@ -1813,11 +2293,53 @@
       const screenEl = document.getElementById("view-screen");
       const isClassic = config.voting_mode === "classic";
       const showLive = config.show_results_live !== false;
-      const isTop = config.widget_position === "top";
+      const pos = config.widget_position || "bottom";
+      const resizeMode = config.resize_mode === "manual" ? "manual" : "auto";
+      const isLocked = !!config.lock_stage_edit || resizeMode === "manual";
 
       screenEl.classList.toggle("mode-classic", isClassic);
       screenEl.classList.toggle("results-hidden", !showLive);
-      screenEl.classList.toggle("widget-top", isTop);
+
+      // 4 Posisi Gambar & Barcode
+      screenEl.classList.remove("widget-bottom", "widget-top", "widget-left", "widget-right");
+      screenEl.classList.add(`widget-${pos}`);
+
+      // Posisi Judul & Logo (Kiri, Tengah, Kanan, atau Drag Bebas)
+      const headerAlign = config.header_align || "left";
+      const logoX = Number(config.logo_x ?? 2);
+      const logoY = Number(config.logo_y ?? 2);
+      const titleX = Number(config.title_x ?? 14);
+      const titleY = Number(config.title_y ?? 2.5);
+
+      screenEl.classList.remove("header-left", "header-center", "header-right", "header-custom");
+      screenEl.classList.add(`header-${headerAlign}`);
+      screenEl.style.setProperty("--logo-x", `${logoX}%`);
+      screenEl.style.setProperty("--logo-y", `${logoY}%`);
+      screenEl.style.setProperty("--title-x", `${titleX}%`);
+      screenEl.style.setProperty("--title-y", `${titleY}%`);
+
+      // Mode Auto vs Manual & Kunci Layar
+      screenEl.classList.toggle("resize-auto", resizeMode === "auto");
+      screenEl.classList.toggle("resize-manual", resizeMode === "manual");
+      screenEl.classList.toggle("stage-locked", !!config.lock_stage_edit);
+
+      // Sinkronkan variabel CSS hanya jika nilai dari Admin berubah
+      const dockRatio = Number(config.dock_ratio ?? 28);
+      const manualImg = Number(config.manual_img_scale ?? 100);
+      const manualQr = Number(config.manual_qr_size ?? 120);
+      const qrAlignX = Number(config.qr_align_x ?? 50);
+
+      const layoutKey = `${pos}|${resizeMode}|${dockRatio}|${manualImg}|${manualQr}|${qrAlignX}|${isLocked}|${headerAlign}|${logoX}|${logoY}|${titleX}|${titleY}`;
+      if (layoutKey !== AppState.screen.lastLayoutCfgKey) {
+        AppState.screen.lastLayoutCfgKey = layoutKey;
+        screenEl.style.setProperty("--dock-ratio", `${dockRatio}%`);
+        screenEl.style.setProperty("--manual-img-scale", `${manualImg}%`);
+        screenEl.style.setProperty("--manual-qr-size", `${manualQr}px`);
+        screenEl.style.setProperty("--qr-align-x", String(qrAlignX));
+
+        // Reset override per-kartu saat Admin mengubah posisi global
+        document.querySelectorAll(".stage-card").forEach(c => c.style.removeProperty("--card-qr-x"));
+      }
 
       const dot = document.getElementById("screen-live-dot");
       dot.classList.toggle("closed", !config.voting_open);
@@ -1899,18 +2421,21 @@
             <div class="winner-star" title="Suara Terbanyak">★</div>
             <img alt="${d.title}" />
           </div>
+          <div class="stage-resizer" title="Tarik untuk mengubah ukuran Gambar & Barcode"></div>
           <div class="stage-bottom-dock">
-            <div class="stage-widget">
-              <div class="stage-qr-wrap">
-                <div class="stage-qr-box"></div>
-              </div>
-              <div class="stage-score">
-                <div class="score-row">
-                  <div class="score-number">0</div>
-                  <div class="score-pct">0%</div>
+            <div class="stage-dock-track">
+              <div class="stage-widget" title="Tahan & geser ke kiri/kanan">
+                <div class="stage-qr-wrap">
+                  <div class="stage-qr-box"></div>
                 </div>
-                <div class="score-bar-track">
-                  <div class="score-bar-fill"></div>
+                <div class="stage-score">
+                  <div class="score-row">
+                    <div class="score-number">0</div>
+                    <div class="score-pct">0%</div>
+                  </div>
+                  <div class="score-bar-track">
+                    <div class="score-bar-fill"></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1922,6 +2447,7 @@
         renderSafeQR(card.querySelector(".stage-qr-box"), voteUrl, 220);
 
         grid.appendChild(card);
+        attachStageCardInteractions(card);
 
         AppState.screen.cardRefs[d.design_id] = {
           card,
@@ -1930,6 +2456,77 @@
           pctEl: card.querySelector(".score-pct"),
           barEl: card.querySelector(".score-bar-fill")
         };
+      });
+    }
+
+function attachStageCardInteractions(card) {
+      const screenEl = document.getElementById("view-screen");
+      const resizer = card.querySelector(".stage-resizer");
+      const track = card.querySelector(".stage-dock-track");
+      const widget = card.querySelector(".stage-widget");
+
+      // 1. AUTO RESIZE: Tarik pemisah -> Gambar mengecil maka Barcode membesar (dan sebaliknya)
+      resizer.addEventListener("pointerdown", (e) => {
+        if (screenEl.classList.contains("stage-locked") || screenEl.classList.contains("resize-manual")) return;
+        e.preventDefault();
+        resizer.classList.add("dragging");
+
+        const onMove = (ev) => {
+          const rect = card.getBoundingClientRect();
+          let ratio = 28;
+
+          if (screenEl.classList.contains("widget-top")) {
+            ratio = ((ev.clientY - rect.top) / rect.height) * 100;
+          } else if (screenEl.classList.contains("widget-right")) {
+            ratio = ((rect.right - ev.clientX) / rect.width) * 100;
+          } else if (screenEl.classList.contains("widget-left")) {
+            ratio = ((ev.clientX - rect.left) / rect.width) * 100;
+          } else {
+            // Default: bottom
+            ratio = ((rect.bottom - ev.clientY) / rect.height) * 100;
+          }
+
+          ratio = Math.max(16, Math.min(68, Math.round(ratio)));
+          screenEl.style.setProperty("--dock-ratio", `${ratio}%`);
+        };
+
+        const onUp = () => {
+          resizer.classList.remove("dragging");
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+        };
+
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+
+      // 2. DRAG BARCODE KE KIRI & KANAN
+      widget.addEventListener("pointerdown", (e) => {
+        if (screenEl.classList.contains("stage-locked")) return;
+        e.preventDefault();
+        widget.classList.add("dragging");
+
+        const wRect = widget.getBoundingClientRect();
+        const grabOffsetX = e.clientX - wRect.left;
+
+        const onMove = (ev) => {
+          const tRect = track.getBoundingClientRect();
+          const availWidth = tRect.width - wRect.width;
+          if (availWidth <= 2) return;
+
+          const rawPct = ((ev.clientX - tRect.left - grabOffsetX) / availWidth) * 100;
+          const clampedPct = Math.max(0, Math.min(100, Math.round(rawPct)));
+          card.style.setProperty("--card-qr-x", String(clampedPct));
+        };
+
+        const onUp = () => {
+          widget.classList.remove("dragging");
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+        };
+
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
       });
     }
 
@@ -2035,6 +2632,58 @@
       document.getElementById("btn-regenerate-qr").addEventListener("click", renderAdminQRCodes);
       document.getElementById("btn-reset-votes").addEventListener("click", handleResetSession);
 
+      // Listener pengaturan Auto/Manual Resize & Live Preview otomatis di Admin
+      const syncResizeControlVisibility = () => {
+        const isManual = document.getElementById("cfg-resize-mode").value === "manual";
+        document.getElementById("box-auto-resize-cfg").classList.toggle("hidden", isManual);
+        document.getElementById("box-manual-resize-cfg").classList.toggle("hidden", !isManual);
+        updateAdminLivePreview();
+      };
+
+      const onLayoutSettingChange = () => {
+        markSettingsDirty(true);
+        updateAdminLivePreview();
+      };
+
+      document.getElementById("cfg-resize-mode").addEventListener("change", () => {
+        markSettingsDirty(true);
+        syncResizeControlVisibility();
+      });
+
+      document.getElementById("cfg-dock-ratio").addEventListener("input", (e) => {
+        document.getElementById("lbl-dock-ratio").textContent = `${e.target.value}%`;
+        onLayoutSettingChange();
+      });
+      document.getElementById("cfg-manual-img-scale").addEventListener("input", (e) => {
+        document.getElementById("lbl-manual-img").textContent = `${e.target.value}%`;
+        onLayoutSettingChange();
+      });
+      document.getElementById("cfg-manual-qr-size").addEventListener("input", (e) => {
+        document.getElementById("lbl-manual-qr").textContent = `${e.target.value}px`;
+        onLayoutSettingChange();
+      });
+      document.getElementById("cfg-qr-align-x").addEventListener("input", (e) => {
+        const v = Number(e.target.value);
+        const posLabel = v < 30 ? "Kiri" : v > 70 ? "Kanan" : "Tengah";
+        document.getElementById("lbl-qr-align-x").textContent = `${v}% (${posLabel})`;
+        onLayoutSettingChange();
+      });
+
+      // Sinkronkan kontrol tampilan lainnya ke Live Preview secara real-time
+      ["cfg-widget-position", "cfg-voting-mode", "cfg-show-live", "cfg-lock-stage"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("change", onLayoutSettingChange);
+      });
+
+      // Tandai perubahan belum disimpan pada kontrol non-layout
+      ["cfg-voting-open", "cfg-allow-classic", "cfg-max-votes", "cfg-allow-same", "cfg-new-pin"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener(el.type === "checkbox" ? "change" : "input", () => markSettingsDirty(true));
+      });
+
+      // Aktifkan interaksi Drag-and-Drop (Resize & Geser Barcode) di kotak Preview Admin
+      initAdminPreviewInteractions();
+
       if (AppState.pin) {
         enterAdminDashboard();
       }
@@ -2105,9 +2754,190 @@
       document.getElementById("cfg-max-votes").value = config.max_votes_per_user || 1;
       document.getElementById("cfg-allow-same").checked = !!config.allow_same_design;
 
+      // Isi nilai pengaturan resize & drag barcode
+      const resizeMode = config.resize_mode === "manual" ? "manual" : "auto";
+      const dockRatio = Number(config.dock_ratio ?? 28);
+      const manualImg = Number(config.manual_img_scale ?? 100);
+      const manualQr = Number(config.manual_qr_size ?? 120);
+      const qrAlignX = Number(config.qr_align_x ?? 50);
+
+      document.getElementById("cfg-resize-mode").value = resizeMode;
+      document.getElementById("cfg-dock-ratio").value = dockRatio;
+      document.getElementById("lbl-dock-ratio").textContent = `${dockRatio}%`;
+
+      document.getElementById("cfg-manual-img-scale").value = manualImg;
+      document.getElementById("lbl-manual-img").textContent = `${manualImg}%`;
+
+      document.getElementById("cfg-manual-qr-size").value = manualQr;
+      document.getElementById("lbl-manual-qr").textContent = `${manualQr}px`;
+
+      document.getElementById("cfg-qr-align-x").value = qrAlignX;
+      const posLabel = qrAlignX < 30 ? "Kiri" : qrAlignX > 70 ? "Kanan" : "Tengah";
+      document.getElementById("lbl-qr-align-x").textContent = `${qrAlignX}% (${posLabel})`;
+
+      document.getElementById("cfg-lock-stage").checked = !!config.lock_stage_edit;
+
+      document.getElementById("box-auto-resize-cfg").classList.toggle("hidden", resizeMode === "manual");
+      document.getElementById("box-manual-resize-cfg").classList.toggle("hidden", resizeMode !== "manual");
+
+      updateAdminLivePreview();
+      markSettingsDirty(false);
+
       renderAdminDesignsList(designs);
       renderAdminResults();
       renderAdminQRCodes();
+    }
+
+    function markSettingsDirty(isDirty) {
+      const btn = document.getElementById("btn-save-settings");
+      if (!btn) return;
+      if (!btn.dataset.defaultText) {
+        btn.dataset.defaultText = btn.textContent.trim() || "Simpan Pengaturan";
+      }
+      btn.classList.toggle("has-unsaved", !!isDirty);
+      if (!btn.disabled) {
+        btn.textContent = isDirty ? `${btn.dataset.defaultText} •` : btn.dataset.defaultText;
+      }
+    }
+
+    function updateAdminLivePreview() {
+      const previewStage = document.getElementById("admin-preview-stage");
+      const previewCard = document.getElementById("admin-preview-card");
+      if (!previewStage || !previewCard) return;
+
+      const widgetPos = document.getElementById("cfg-widget-position")?.value || "bottom";
+      const resizeMode = document.getElementById("cfg-resize-mode")?.value === "manual" ? "manual" : "auto";
+      const dockRatio = Math.max(16, Math.min(68, Number(document.getElementById("cfg-dock-ratio")?.value || 28)));
+      const manualImg = Number(document.getElementById("cfg-manual-img-scale")?.value || 100);
+      const manualQr = Number(document.getElementById("cfg-manual-qr-size")?.value || 120);
+      const qrAlignX = Math.max(0, Math.min(100, Number(document.getElementById("cfg-qr-align-x")?.value || 50)));
+      const lockStage = !!document.getElementById("cfg-lock-stage")?.checked;
+      const showLive = !!document.getElementById("cfg-show-live")?.checked;
+      const votingMode = document.getElementById("cfg-voting-mode")?.value || "interactive";
+
+      // Samakan class layout dengan Layar Utama (Big Screen)
+      previewStage.classList.remove("widget-top", "widget-bottom", "widget-left", "widget-right");
+      previewStage.classList.add(`widget-${widgetPos}`);
+      previewStage.classList.toggle("resize-manual", resizeMode === "manual");
+      previewStage.classList.toggle("stage-locked", lockStage);
+      previewStage.classList.toggle("hide-scores", !showLive);
+      previewStage.classList.toggle("mode-classic", votingMode === "classic");
+
+      // Terapkan variabel CSS yang dipakai Layar Utama
+      previewStage.style.setProperty("--dock-ratio", `${dockRatio}%`);
+      previewStage.style.setProperty("--manual-img-scale", `${manualImg}%`);
+      previewStage.style.setProperty("--manual-qr-size", `${manualQr}px`);
+      previewCard.style.setProperty("--card-qr-x", String(qrAlignX));
+
+      // Tampilkan contoh gambar desain pertama di preview jika tersedia
+      const firstDesign = AppState.data?.designs?.[0];
+      const artImg = previewCard.querySelector(".stage-art img");
+      const ambientImg = previewCard.querySelector(".stage-ambient-img");
+      if (firstDesign && artImg && artImg.dataset.loadedFileId !== firstDesign.file_id) {
+        artImg.dataset.loadedFileId = firstDesign.file_id;
+        setDriveImage(artImg, firstDesign.file_id, false);
+        if (ambientImg) setDriveImage(ambientImg, firstDesign.file_id, false);
+      }
+
+      // Render contoh QR Code di preview sekali saja
+      const qrBox = previewCard.querySelector(".stage-qr-box");
+      if (qrBox && !qrBox.dataset.qrRendered) {
+        qrBox.dataset.qrRendered = "1";
+        renderSafeQR(qrBox, `${getCleanBaseUrl()}?v=PREVIEW`, 180);
+      }
+    }
+
+    function initAdminPreviewInteractions() {
+      const previewStage = document.getElementById("admin-preview-stage");
+      const previewCard = document.getElementById("admin-preview-card");
+      if (!previewStage || !previewCard || previewCard.dataset.dragInit === "1") return;
+      previewCard.dataset.dragInit = "1";
+
+      const resizer = previewCard.querySelector(".stage-resizer");
+      const track = previewCard.querySelector(".stage-dock-track");
+      const widget = previewCard.querySelector(".stage-widget");
+
+      // 1. DRAG RESIZER DI PREVIEW -> Sinkron langsung ke slider Dock Ratio
+      if (resizer) {
+        resizer.addEventListener("pointerdown", (e) => {
+          if (previewStage.classList.contains("stage-locked") || previewStage.classList.contains("resize-manual")) return;
+          e.preventDefault();
+          resizer.classList.add("dragging");
+
+          const onMove = (ev) => {
+            const rect = previewCard.getBoundingClientRect();
+            let ratio = 28;
+
+            if (previewStage.classList.contains("widget-top")) {
+              ratio = ((ev.clientY - rect.top) / rect.height) * 100;
+            } else if (previewStage.classList.contains("widget-right")) {
+              ratio = ((rect.right - ev.clientX) / rect.width) * 100;
+            } else if (previewStage.classList.contains("widget-left")) {
+              ratio = ((ev.clientX - rect.left) / rect.width) * 100;
+            } else {
+              ratio = ((rect.bottom - ev.clientY) / rect.height) * 100;
+            }
+
+            ratio = Math.max(16, Math.min(68, Math.round(ratio)));
+            const slider = document.getElementById("cfg-dock-ratio");
+            if (slider) slider.value = String(ratio);
+            const lbl = document.getElementById("lbl-dock-ratio");
+            if (lbl) lbl.textContent = `${ratio}%`;
+
+            updateAdminLivePreview();
+            markSettingsDirty(true);
+          };
+
+          const onUp = () => {
+            resizer.classList.remove("dragging");
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+          };
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        });
+      }
+
+      // 2. DRAG BARCODE / WIDGET DI PREVIEW -> Sinkron langsung ke slider Posisi X Barcode
+      if (widget && track) {
+        widget.addEventListener("pointerdown", (e) => {
+          if (previewStage.classList.contains("stage-locked")) return;
+          e.preventDefault();
+          widget.classList.add("dragging");
+
+          const wRect = widget.getBoundingClientRect();
+          const grabOffsetX = e.clientX - wRect.left;
+
+          const onMove = (ev) => {
+            const tRect = track.getBoundingClientRect();
+            const availWidth = tRect.width - wRect.width;
+            if (availWidth <= 2) return;
+
+            const rawPct = ((ev.clientX - tRect.left - grabOffsetX) / availWidth) * 100;
+            const clampedPct = Math.max(0, Math.min(100, Math.round(rawPct)));
+
+            const slider = document.getElementById("cfg-qr-align-x");
+            if (slider) slider.value = String(clampedPct);
+
+            const posLabel = clampedPct < 30 ? "Kiri" : clampedPct > 70 ? "Kanan" : "Tengah";
+            const lbl = document.getElementById("lbl-qr-align-x");
+            if (lbl) lbl.textContent = `${clampedPct}% (${posLabel})`;
+
+            updateAdminLivePreview();
+            markSettingsDirty(true);
+          };
+
+          const onUp = () => {
+            widget.classList.remove("dragging");
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+          };
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        });
+      }
     }
 
     function renderAdminDesignsList(designs) {
@@ -2281,9 +3111,17 @@
 
     async function saveAdminSettings(titleOnly = false) {
       const btn = document.getElementById(titleOnly ? "btn-save-title" : "btn-save-settings");
+      if (!btn) return;
+
+      const defaultText = btn.dataset.defaultText || btn.textContent.replace(/\s*•$/, "").trim();
+      btn.dataset.defaultText = defaultText;
       btn.disabled = true;
+      btn.textContent = "Menyimpan...";
 
       const newPin = document.getElementById("cfg-new-pin").value.trim();
+      const dockRatio = Math.max(16, Math.min(68, parseInt(document.getElementById("cfg-dock-ratio").value || "28", 10)));
+      const qrAlignX = Math.max(0, Math.min(100, parseInt(document.getElementById("cfg-qr-align-x").value || "50", 10)));
+
       const settings = titleOnly
         ? { title: document.getElementById("cfg-title").value.trim() }
         : {
@@ -2292,6 +3130,12 @@
             show_results_live: document.getElementById("cfg-show-live").checked,
             allow_classic_menu: document.getElementById("cfg-allow-classic").checked,
             widget_position: document.getElementById("cfg-widget-position").value,
+            resize_mode: document.getElementById("cfg-resize-mode").value,
+            dock_ratio: dockRatio,
+            manual_img_scale: parseInt(document.getElementById("cfg-manual-img-scale").value || "100", 10),
+            manual_qr_size: parseInt(document.getElementById("cfg-manual-qr-size").value || "120", 10),
+            qr_align_x: qrAlignX,
+            lock_stage_edit: document.getElementById("cfg-lock-stage").checked,
             voting_mode: document.getElementById("cfg-voting-mode").value,
             max_votes_per_user: Math.max(1, parseInt(document.getElementById("cfg-max-votes").value || "1", 10)),
             allow_same_design: document.getElementById("cfg-allow-same").checked
@@ -2301,6 +3145,7 @@
         settings.admin_pin = newPin;
       }
 
+      let savedOk = false;
       try {
         const resp = await apiPost({ action: "saveConfig", pin: AppState.pin, settings });
         if (resp.status !== "ok") throw new Error(resp.message);
@@ -2311,12 +3156,18 @@
           document.getElementById("cfg-new-pin").value = "";
         }
 
+        savedOk = true;
         showToast("Pengaturan berhasil disimpan!", "success");
         await refreshAdminData();
       } catch (err) {
         showToast("Gagal menyimpan: " + err.message, "error");
       } finally {
         btn.disabled = false;
+        if (titleOnly) {
+          btn.textContent = defaultText;
+        } else {
+          markSettingsDirty(!savedOk);
+        }
       }
     }
 
