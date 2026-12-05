@@ -3954,24 +3954,36 @@ function attachStageCardInteractions(card) {
       const quotaBadge = document.getElementById("voter-quota-badge");
       const btnVote = document.getElementById("btn-submit-vote");
       const btnLabel = document.getElementById("btn-vote-label");
+      const successBox = document.getElementById("voter-success-box");
       const alreadyVotedThis = myVotes.includes(design.design_id);
+
+      successBox.classList.add("hidden");
 
       if (!config.voting_open) {
         quotaBadge.textContent = "Sesi Voting Ditutup";
         quotaBadge.className = "voter-quota-pill done";
         btnVote.disabled = true;
+        btnVote.classList.remove("voted-state");
         btnLabel.textContent = "VOTING TELAH DITUTUP";
         return;
       }
 
       if (remaining <= 0) {
-        quotaBadge.textContent = `Hak Suara Terpakai (${myVotes.length}/${maxVotes})`;
-        quotaBadge.className = "voter-quota-pill done";
-        btnVote.disabled = true;
-        btnVote.classList.add("voted-state");
-        btnLabel.textContent = alreadyVotedThis ? "SUDAH ANDA VOTE ✓" : "KUOTA VOTE HABIS";
-        document.getElementById("voter-success-box").classList.remove("hidden");
-        document.getElementById("voter-success-sub").textContent = "Anda sudah menggunakan seluruh hak suara pada sesi ini.";
+        if (alreadyVotedThis) {
+          quotaBadge.textContent = `Pilihan Anda Saat Ini (${myVotes.length}/${maxVotes})`;
+          quotaBadge.className = "voter-quota-pill done";
+          btnVote.disabled = true;
+          btnVote.classList.add("voted-state");
+          btnLabel.textContent = "SUDAH ANDA VOTE ✓";
+          successBox.classList.remove("hidden");
+          document.getElementById("voter-success-sub").textContent = "Suara Anda tercatat pada desain ini. Scan barcode lain jika ingin mengganti pilihan.";
+        } else {
+          quotaBadge.textContent = "Mode Ganti Pilihan Aktif";
+          quotaBadge.className = "voter-quota-pill";
+          btnVote.disabled = false;
+          btnVote.classList.remove("voted-state");
+          btnLabel.textContent = "GANTI VOTE KE DESAIN INI";
+        }
       } else if (!allowSame && alreadyVotedThis) {
         quotaBadge.textContent = `Sisa ${remaining} Hak Suara Lagi`;
         quotaBadge.className = "voter-quota-pill";
@@ -4011,7 +4023,7 @@ function attachStageCardInteractions(card) {
 
       quotaBadge.textContent = remaining > 0
         ? (maxVotes > 1 ? `Sisa ${remaining} dari ${maxVotes} Hak Suara` : "Tap Gambar Desain Pilihan Anda")
-        : `Hak Suara Terpakai (${myVotes.length}/${maxVotes})`;
+        : `Suara Tercatat (${myVotes.length}/${maxVotes}) • Tap Lainnya untuk Ganti`;
       quotaBadge.className = remaining > 0 ? "voter-quota-pill" : "voter-quota-pill done";
 
       const grid = document.getElementById("voter-classic-grid");
@@ -4032,9 +4044,9 @@ function attachStageCardInteractions(card) {
         setDriveImage(item.querySelector("img"), d.file_id, false);
 
         item.addEventListener("click", () => {
-          if (!config.voting_open || remaining <= 0) return;
+          if (!config.voting_open) return;
           if (!allowSame && isVoted) {
-            showToast("Desain ini sudah Anda pilih. Silakan pilih desain lain.", "info");
+            showToast("Desain ini sudah menjadi pilihan Anda saat ini.", "info");
             return;
           }
           AppState.voter.classicSelectedId = d.design_id;
@@ -4047,14 +4059,20 @@ function attachStageCardInteractions(card) {
       const btnClassicLabel = document.getElementById("btn-classic-vote-label");
       const chosen = designs.find(d => d.design_id === AppState.voter.classicSelectedId);
 
-      if (!config.voting_open || remaining <= 0) {
+      if (!config.voting_open) {
         btnClassicVote.disabled = true;
         btnClassicVote.classList.add("voted-state");
-        btnClassicLabel.textContent = !config.voting_open ? "VOTING DITUTUP" : "SUARA SUDAH TERCATAT ✓";
+        btnClassicLabel.textContent = "VOTING DITUTUP";
       } else if (chosen) {
         btnClassicVote.disabled = false;
         btnClassicVote.classList.remove("voted-state");
-        btnClassicLabel.textContent = `VOTE: ${chosen.title.toUpperCase()}`;
+        btnClassicLabel.textContent = remaining <= 0
+          ? `GANTI VOTE KE: ${chosen.title.toUpperCase()}`
+          : `VOTE: ${chosen.title.toUpperCase()}`;
+      } else if (remaining <= 0) {
+        btnClassicVote.disabled = true;
+        btnClassicVote.classList.add("voted-state");
+        btnClassicLabel.textContent = "TAP DESAIN LAIN UNTUK GANTI VOTE";
       } else {
         btnClassicVote.disabled = true;
         btnClassicVote.classList.remove("voted-state");
@@ -4071,12 +4089,16 @@ function attachStageCardInteractions(card) {
       btn.disabled = true;
       label.textContent = "MENGIRIM SUARA...";
 
+      const maxVotes = AppState.voter.config?.max_votes_per_user || 1;
+      const isReplacing = AppState.voter.myVotes.length >= maxVotes;
+
       try {
         const resp = await apiPost({
           action: "submitVote",
           design_id: designId,
           voter_token: AppState.voter.token,
-          fingerprint: AppState.voter.fingerprint
+          fingerprint: AppState.voter.fingerprint,
+          replace_vote: isReplacing
         });
 
         if (resp.status === "ok") {
@@ -4087,16 +4109,17 @@ function attachStageCardInteractions(card) {
 
           navigator.vibrate?.([40, 30, 80]);
           launchConfettiBurst();
-          showToast(resp.message || "Suara berhasil tercatat!", "success");
+          showToast(resp.message || (resp.replaced ? "Pilihan berhasil diganti!" : "Suara berhasil tercatat!"), "success");
 
           if (!fromClassic) {
+            renderVoterSinglePane();
             const successBox = document.getElementById("voter-success-box");
             successBox.classList.remove("hidden");
-            document.getElementById("voter-success-sub").textContent =
-              resp.remainingVotes > 0
-                ? `Anda masih punya ${resp.remainingVotes} hak suara lagi. Scan barcode desain lain untuk memilih lagi.`
-                : "Terima kasih! Suara Anda langsung tampil di layar utama.";
-            renderVoterSinglePane();
+            document.getElementById("voter-success-sub").textContent = resp.replaced
+              ? "Pilihan Anda berhasil diganti! Skor langsung diperbarui di layar utama."
+              : (resp.remainingVotes > 0
+                  ? `Anda masih punya ${resp.remainingVotes} hak suara lagi. Scan barcode desain lain untuk memilih lagi.`
+                  : "Terima kasih! Suara Anda langsung tampil di layar utama.");
           } else {
             renderVoterClassicPane();
           }
