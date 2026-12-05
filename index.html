@@ -1619,7 +1619,7 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      gap: 16px;
+      gap: 14px;
     }
     .scanner-box-wrap {
       width: 100%;
@@ -1630,9 +1630,85 @@
       border: 2px solid rgba(99, 102, 241, 0.6);
       box-shadow: 0 0 36px rgba(99, 102, 241, 0.35);
       position: relative;
+      touch-action: none;
     }
     #qr-reader { width: 100%; }
     #qr-reader video { object-fit: cover !important; border-radius: 18px; }
+
+    .scanner-zoom-wrap {
+      width: 100%;
+      max-width: 340px;
+      background: rgba(18, 24, 39, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .scanner-zoom-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .scanner-zoom-badge {
+      background: rgba(99, 102, 241, 0.2);
+      color: #c7d2fe;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .scanner-zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .zoom-step-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 1.15rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .zoom-step-btn:active { transform: scale(0.93); background: var(--accent); }
+    .scanner-zoom-slider {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .scanner-zoom-presets {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .zoom-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--muted);
+    }
+    .zoom-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
 
     .skeleton-pulse {
       background: linear-gradient(90deg, #131a2a 25%, #1e293b 50%, #131a2a 75%);
@@ -2108,8 +2184,20 @@
         <h2 style="font-size:1.15rem; margin-bottom:4px;">Scan Barcode Desain Lain</h2>
         <p style="font-size:0.82rem; color:var(--muted);">Arahkan kamera ke QR Code desain pilihan Anda di layar besar</p>
       </div>
-      <div class="scanner-box-wrap">
+      <div id="scanner-box-wrap" class="scanner-box-wrap">
         <div id="qr-reader"></div>
+      </div>
+      <div id="scanner-zoom-wrap" class="scanner-zoom-wrap hidden">
+        <div class="scanner-zoom-head">
+          <span>Zoom Kamera (atau cubit 2 jari)</span>
+          <span id="scanner-zoom-value" class="scanner-zoom-badge">1.0x</span>
+        </div>
+        <div class="scanner-zoom-controls">
+          <button type="button" class="zoom-step-btn" onclick="stepScannerZoom(-0.5)" aria-label="Perkecil zoom">−</button>
+          <input type="range" id="scanner-zoom-slider" class="scanner-zoom-slider" min="1" max="4" step="0.1" value="1" />
+          <button type="button" class="zoom-step-btn" onclick="stepScannerZoom(0.5)" aria-label="Perbesar zoom">+</button>
+        </div>
+        <div id="scanner-zoom-presets" class="scanner-zoom-presets"></div>
       </div>
       <p id="scanner-status-text" style="font-size:0.82rem; color:var(--muted); text-align:center; max-width:320px;"></p>
       <button class="btn btn-ghost" onclick="closeQrScannerModal()">Batal & Kembali</button>
@@ -2146,6 +2234,16 @@
         config: null,
         designs: [],
         scannerInstance: null,
+        scannerZoom: {
+          track: null,
+          min: 1,
+          max: 1,
+          step: 0.1,
+          current: 1,
+          isApplying: false,
+          pendingValue: null,
+          cleanupPinch: null
+        },
         isSubmitting: false
       }
     };
@@ -4138,11 +4236,12 @@ function attachStageCardInteractions(card) {
       }
     }
 
-    /* ===== KAMERA QR SCANNER (LAZY-LOAD SAAT TOMBOL DIKLIK) ===== */
+    /* ===== KAMERA QR SCANNER (LAZY-LOAD + ZOOM KAMERA & PINCH-TO-ZOOM) ===== */
     async function openQrScannerModal() {
       const modal = document.getElementById("scanner-modal");
       const statusText = document.getElementById("scanner-status-text");
       modal.classList.remove("hidden");
+      resetScannerZoomUI();
       statusText.textContent = "Menyiapkan kamera pemindai QR...";
 
       try {
@@ -4167,13 +4266,187 @@ function attachStageCardInteractions(card) {
           },
           () => {}
         );
-        statusText.textContent = "Arahkan kotak kamera ke QR Code desain di layar besar";
+
+        const zoomReady = initScannerZoom();
+        statusText.textContent = zoomReady
+          ? "Arahkan ke QR Code. Geser slider atau cubit layar kamera untuk memperbesar."
+          : "Arahkan kotak kamera ke QR Code desain di layar besar";
       } catch (err) {
         statusText.textContent = "Izin kamera ditolak atau tidak tersedia. Anda bisa menutup kamera ini dan scan langsung memakai kamera bawaan HP.";
       }
     }
 
+    function initScannerZoom() {
+      resetScannerZoomUI();
+
+      try {
+        const videoEl = document.querySelector("#qr-reader video");
+        const stream = videoEl && videoEl.srcObject;
+        const track = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+        if (!track || typeof track.getCapabilities !== "function") return false;
+
+        const caps = track.getCapabilities();
+        if (!caps || !caps.zoom) return false;
+
+        const min = Number(caps.zoom.min || 1);
+        const max = Math.min(Number(caps.zoom.max || 1), 8); // Batasi maksimal 8x agar tetap stabil saat dipegang
+        const step = Number(caps.zoom.step || 0.1) > 0 ? Number(caps.zoom.step || 0.1) : 0.1;
+        if (max <= min) return false;
+
+        const settings = typeof track.getSettings === "function" ? track.getSettings() : {};
+        const initialZoom = Math.max(min, Math.min(max, Number(settings.zoom || min)));
+
+        const z = AppState.voter.scannerZoom;
+        z.track = track;
+        z.min = min;
+        z.max = max;
+        z.step = step;
+        z.current = initialZoom;
+
+        const zoomWrap = document.getElementById("scanner-zoom-wrap");
+        const slider = document.getElementById("scanner-zoom-slider");
+        const presetsWrap = document.getElementById("scanner-zoom-presets");
+
+        slider.min = String(min);
+        slider.max = String(max);
+        slider.step = String(step);
+        slider.value = String(initialZoom);
+        slider.oninput = (e) => applyScannerZoom(parseFloat(e.target.value));
+
+        // Buat tombol cepat (misal: 1x, 1.5x, 2x, 3x, 4x) sesuai batas kemampuan kamera HP
+        const presetCandidates = [min, 1.5, 2, 3, 4, 6].filter(
+          (v, idx, arr) => v >= min && v <= max && arr.indexOf(v) === idx
+        );
+        presetsWrap.innerHTML = "";
+        presetCandidates.forEach((val) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "zoom-chip";
+          btn.dataset.zoom = String(val);
+          btn.textContent = `${Number(val.toFixed(1))}x`;
+          btn.onclick = () => applyScannerZoom(val);
+          presetsWrap.appendChild(btn);
+        });
+
+        updateScannerZoomVisual(initialZoom);
+        zoomWrap.classList.remove("hidden");
+        attachScannerPinchZoom();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function updateScannerZoomVisual(val) {
+      const slider = document.getElementById("scanner-zoom-slider");
+      const badge = document.getElementById("scanner-zoom-value");
+      if (slider) slider.value = String(val);
+      if (badge) badge.textContent = `${val.toFixed(1)}x`;
+
+      document.querySelectorAll("#scanner-zoom-presets .zoom-chip").forEach((chip) => {
+        const chipVal = parseFloat(chip.dataset.zoom);
+        chip.classList.toggle("active", Math.abs(chipVal - val) < 0.15);
+      });
+    }
+
+    async function applyScannerZoom(rawVal) {
+      const z = AppState.voter.scannerZoom;
+      if (!z.track) return;
+
+      const clamped = Math.max(z.min, Math.min(z.max, Number(rawVal)));
+      const snapped = Number((Math.round(clamped / z.step) * z.step).toFixed(2));
+      const finalVal = Math.max(z.min, Math.min(z.max, snapped));
+
+      z.current = finalVal;
+      updateScannerZoomVisual(finalVal);
+
+      if (z.isApplying) {
+        z.pendingValue = finalVal;
+        return;
+      }
+
+      z.isApplying = true;
+      try {
+        await z.track.applyConstraints({ advanced: [{ zoom: finalVal }] });
+      } catch (e) {
+      } finally {
+        z.isApplying = false;
+        if (z.pendingValue !== null && z.pendingValue !== finalVal) {
+          const nextVal = z.pendingValue;
+          z.pendingValue = null;
+          applyScannerZoom(nextVal);
+        } else {
+          z.pendingValue = null;
+        }
+      }
+    }
+
+    function stepScannerZoom(delta) {
+      const z = AppState.voter.scannerZoom;
+      if (!z.track) return;
+      applyScannerZoom(z.current + delta);
+    }
+
+    function attachScannerPinchZoom() {
+      const box = document.getElementById("scanner-box-wrap");
+      if (!box) return;
+
+      let startDist = 0;
+      let startZoom = 1;
+
+      const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+      const onTouchStart = (e) => {
+        if (e.touches.length === 2) {
+          startDist = getTouchDist(e.touches[0], e.touches[1]);
+          startZoom = AppState.voter.scannerZoom.current;
+        }
+      };
+
+      const onTouchMove = (e) => {
+        if (e.touches.length === 2 && startDist > 0) {
+          e.preventDefault();
+          const dist = getTouchDist(e.touches[0], e.touches[1]);
+          const scale = dist / startDist;
+          applyScannerZoom(startZoom * scale);
+        }
+      };
+
+      const onTouchEnd = (e) => {
+        if (e.touches.length < 2) startDist = 0;
+      };
+
+      box.addEventListener("touchstart", onTouchStart, { passive: true });
+      box.addEventListener("touchmove", onTouchMove, { passive: false });
+      box.addEventListener("touchend", onTouchEnd, { passive: true });
+
+      AppState.voter.scannerZoom.cleanupPinch = () => {
+        box.removeEventListener("touchstart", onTouchStart);
+        box.removeEventListener("touchmove", onTouchMove);
+        box.removeEventListener("touchend", onTouchEnd);
+      };
+    }
+
+    function resetScannerZoomUI() {
+      const z = AppState.voter.scannerZoom;
+      if (typeof z.cleanupPinch === "function") {
+        z.cleanupPinch();
+      }
+      z.track = null;
+      z.min = 1;
+      z.max = 1;
+      z.step = 0.1;
+      z.current = 1;
+      z.isApplying = false;
+      z.pendingValue = null;
+      z.cleanupPinch = null;
+
+      const zoomWrap = document.getElementById("scanner-zoom-wrap");
+      if (zoomWrap) zoomWrap.classList.add("hidden");
+    }
+
     async function closeQrScannerModal(keepModalOpen = false) {
+      resetScannerZoomUI();
       if (AppState.voter.scannerInstance) {
         try {
           await AppState.voter.scannerInstance.stop();
