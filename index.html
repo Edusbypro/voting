@@ -3370,11 +3370,11 @@ function attachStageCardInteractions(card) {
     }
 
     async function deleteDesign(designId, title) {
-      if (!confirm(`Hapus desain "${title}" dari daftar voting?`)) return;
+      if (!confirm(`Hapus desain "${title}" beserta seluruh data suaranya dari daftar voting?`)) return;
       try {
         const resp = await apiPost({ action: "deleteDesign", pin: AppState.pin, design_id: designId });
         if (resp.status !== "ok") throw new Error(resp.message);
-        showToast("Desain dihapus", "success");
+        showToast(resp.message || "Desain berhasil dihapus", "success");
         await refreshAdminData();
       } catch (err) {
         showToast("Gagal menghapus: " + err.message, "error");
